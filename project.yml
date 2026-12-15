@@ -15,11 +15,15 @@ targets:
     platform: iOS
     sources:
       - HoppyBeat
+      - Shared
+    dependencies:
+      - target: HoppyBeatLiveActivity
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.example.hoppybeat
         TARGETED_DEVICE_FAMILY: "1,2"
         GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_FILE: HoppyBeat/Info.plist
         INFOPLIST_KEY_CFBundleDisplayName: Hoppy Beat
         INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.kids-games
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
@@ -30,6 +34,26 @@ targets:
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
         CODE_SIGN_STYLE: Automatic
+  HoppyBeatLiveActivity:
+    type: app-extension
+    platform: iOS
+    sources:
+      - HoppyBeatLiveActivity
+      - Shared
+      # Hoppy is drawn from shapes, so the Lock Screen and Dynamic Island reuse the app's frog.
+      - path: HoppyBeat/Views/FrogView.swift
+        group: HoppyBeatLiveActivity
+      - path: HoppyBeat/Views/Theme.swift
+        group: HoppyBeatLiveActivity
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.example.hoppybeat.LiveActivity
+        TARGETED_DEVICE_FAMILY: "1,2"
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_FILE: HoppyBeatLiveActivity/Info.plist
+        INFOPLIST_KEY_CFBundleDisplayName: Hoppy Beat
+        CODE_SIGN_STYLE: Automatic
+        SKIP_INSTALL: YES
   HoppyBeatUITests:
     type: bundle.ui-testing
     platform: iOS

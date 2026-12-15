@@ -50,6 +50,7 @@ final class BeatModel {
 
     @ObservationIgnored let engine = MetronomeEngine()
     @ObservationIgnored private let voice = VoiceCounter()
+    @ObservationIgnored private let liveActivity = LiveActivityController()
     @ObservationIgnored private let defaults = UserDefaults.standard
     @ObservationIgnored private var tapTimes: [Double] = []
     @ObservationIgnored private var lastScoredBeat = -1
@@ -77,7 +78,20 @@ final class BeatModel {
             $0.beatsPerBar = n
             $0.kit = k
         }
-        engine.start()
+        // A background launch (e.g. the Live Activity's Stop button after a crash) must not
+        // start audio: a running engine would keep the app awake indefinitely.
+        if UIApplication.shared.applicationState != .background {
+            engine.start()
+        }
+        engine.onPlaybackInterrupted = { [weak self] in
+            guard let self, self.isPlaying else { return }
+            self.stop()
+        }
+        BeatRemote.onStop = { [weak self] in
+            guard let self, self.isPlaying else { return false }
+            self.stop()
+            return true
+        }
 
         voice.renderCounts(upTo: 8) { [weak self] clips in
             guard let self else { return }
@@ -96,6 +110,7 @@ final class BeatModel {
         bpm = v
         defaults.set(v, forKey: "bpm")
         engine.update { $0.bpm = Double(v) }
+        refreshActivity()
     }
 
     func nudgeBPM(_ delta: Int) {
@@ -109,6 +124,7 @@ final class BeatModel {
         beatsPerBar = v
         defaults.set(v, forKey: "beats")
         engine.update { $0.beatsPerBar = v }
+        refreshActivity()
         if !isPlaying { hop() }
     }
 
@@ -117,6 +133,7 @@ final class BeatModel {
         kit = newKit
         defaults.set(newKit.rawValue, forKey: "kit")
         engine.update { $0.kit = newKit }
+        refreshActivity()
         if !isPlaying {
             let pick = newKit.sound(forBeat: 0, of: beatsPerBar)
             engine.trigger(slot: pick.slot, gain: pick.gain)
@@ -131,6 +148,7 @@ final class BeatModel {
         hat = options[(i + 1) % options.count]
         defaults.set(hat.rawValue, forKey: "hat")
         hopTime = CACurrentMediaTime()
+        refreshActivity()
     }
 
     // MARK: - Transport
@@ -151,6 +169,7 @@ final class BeatModel {
         isPlaying = true
         UIApplication.shared.isIdleTimerDisabled = true
         startWatcher()
+        liveActivity.start(activityState)
     }
 
     func stop() {
@@ -160,15 +179,27 @@ final class BeatModel {
         UIApplication.shared.isIdleTimerDisabled = false
         watcher?.invalidate()
         watcher = nil
+        liveActivity.end()
+        // Stopped from the Lock Screen (or by a call / unplugged headphones) while in the
+        // background: release the engine so iOS can suspend the app.
+        if UIApplication.shared.applicationState == .background {
+            engine.pause()
+        }
     }
 
+    /// A playing metronome keeps going with the screen locked or the app in the background
+    /// (the `audio` background mode keeps the engine alive). Only visuals and haptics pause.
     func scenePhaseChanged(_ phase: ScenePhase) {
         switch phase {
         case .active:
             engine.start()
+            if isPlaying, watcher == nil { startWatcher() }
         case .background:
-            if isPlaying { stop() }
-            engine.pause()
+            // Haptics don't fire in the background, so don't wake the CPU 120 times a second.
+            watcher?.invalidate()
+            watcher = nil
+            // With nothing playing, let iOS suspend the app instead of running a silent engine.
+            if !isPlaying { engine.pause() }
         default:
             break
         }
@@ -238,6 +269,20 @@ final class BeatModel {
         lastInteraction = CACurrentMediaTime()
     }
 
+    private var activityState: BeatActivityAttributes.ContentState {
+        let speed = SpeedAnimal.nearest(to: bpm)
+        return .init(bpm: bpm, beatsPerBar: beatsPerBar,
+                     speedEmoji: speed.emoji, speedName: speed.name,
+                     kitEmoji: kit.emoji, kitName: kit.name,
+                     hat: hat.emoji)
+    }
+
+    /// Keeps the Lock Screen / Dynamic Island in step with the settings while playing.
+    private func refreshActivity() {
+        guard isPlaying else { return }
+        liveActivity.update(activityState)
+    }
+
     private func hop() {
         hopTime = CACurrentMediaTime()
         engine.trigger(slot: Slot.frogAccent, gain: 0.9)
@@ -282,6 +327,7 @@ final class BeatModel {
         if let newHat = Hat.allCases.first(where: { $0.starsNeeded == stars && $0 != .none }) {
             hat = newHat
             defaults.set(newHat.rawValue, forKey: "hat")
+            refreshActivity()
             celebrate(newHat.emoji ?? "🎉", "New hat!")
         } else if stars % 10 == 0 {
             celebrate("⭐️", "\(stars) stars!")

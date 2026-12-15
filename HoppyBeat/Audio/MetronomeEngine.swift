@@ -68,7 +68,18 @@ final class MetronomeEngine {
     private let engine = AVAudioEngine()
     private var source: AVAudioSourceNode?
     private var wantsRunning = false
+    private enum SessionState { case idle, activating, ready }
+    /// The engine must not start before the session is configured: without the `.playback`
+    /// category it would fall silent as soon as the screen locks.
+    private var sessionState = SessionState.idle
+    /// `AVAudioSession` activation can block for a while, so it never runs on the main thread.
+    private let sessionQueue = DispatchQueue(label: "HoppyBeat.audio-session", qos: .userInitiated)
     private let lock: UnsafeMutablePointer<os_unfair_lock>
+
+    /// Called on the main thread when the system takes the sound away mid-beat (a phone call or
+    /// alarm, or headphones unplugged). Playback should stop rather than silently stall or jump
+    /// to the speaker.
+    var onPlaybackInterrupted: (() -> Void)?
 
     // Shared with the render thread; guarded by `lock`.
     private var params = Params()
@@ -108,16 +119,16 @@ final class MetronomeEngine {
 
     func start() {
         wantsRunning = true
-        let session = AVAudioSession.sharedInstance()
-        if source == nil {
-            // One-time setup; repeating these calls on every foreground blocks the main thread.
-            do {
+        if sessionState == .idle {
+            // Runs once; retried on the next start() if it failed.
+            activateSession {
+                let session = AVAudioSession.sharedInstance()
                 try session.setCategory(.playback, mode: .default, options: [.mixWithOthers])
                 try? session.setPreferredIOBufferDuration(0.005)
                 try session.setActive(true)
-            } catch {
-                print("Audio session error: \(error)")
             }
+        }
+        if source == nil {
             let format = AVAudioFormat(standardFormatWithSampleRate: Self.sampleRate, channels: 1)!
             let node = AVAudioSourceNode(format: format) { [unowned self] isSilence, timestamp, frameCount, buffers in
                 self.render(isSilence: isSilence, timestamp: timestamp, frameCount: Int(frameCount), buffers: buffers)
@@ -126,8 +137,6 @@ final class MetronomeEngine {
             engine.connect(node, to: engine.mainMixerNode, format: format)
             source = node
         }
-        let latency = session.outputLatency
-        update { $0.latency = latency }
         startEngineIfNeeded()
     }
 
@@ -310,8 +319,31 @@ final class MetronomeEngine {
         return body()
     }
 
+    /// Runs blocking `AVAudioSession` work off the main thread, then starts the engine back on main.
+    private func activateSession(_ work: @escaping () throws -> Void) {
+        sessionState = .activating
+        sessionQueue.async { [weak self] in
+            var ok = true
+            do {
+                try work()
+            } catch {
+                ok = false
+                print("Audio session error: \(error)")
+            }
+            DispatchQueue.main.async {
+                guard let self else { return }
+                self.sessionState = ok ? .ready : .idle
+                self.startEngineIfNeeded()
+            }
+        }
+    }
+
     private func startEngineIfNeeded() {
-        guard wantsRunning, !engine.isRunning else { return }
+        guard wantsRunning, sessionState == .ready else { return }
+        // Output latency can change between foregrounds (e.g. AirPods connected while away).
+        let latency = AVAudioSession.sharedInstance().outputLatency
+        update { $0.latency = latency }
+        guard !engine.isRunning else { return }
         do {
             engine.prepare()
             try engine.start()
@@ -326,15 +358,32 @@ final class MetronomeEngine {
             self?.startEngineIfNeeded()
         }
         center.addObserver(forName: AVAudioSession.interruptionNotification, object: nil, queue: .main) { [weak self] note in
-            let raw = note.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt
-            if raw == AVAudioSession.InterruptionType.ended.rawValue {
-                try? AVAudioSession.sharedInstance().setActive(true)
-                self?.startEngineIfNeeded()
+            guard let self,
+                  let raw = note.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt,
+                  let type = AVAudioSession.InterruptionType(rawValue: raw) else { return }
+            switch type {
+            case .began:
+                // The engine has already stopped. `.ended` isn't guaranteed to follow, so stop the
+                // beat now instead of showing it as playing with no sound.
+                self.onPlaybackInterrupted?()
+            case .ended:
+                // Get ready for taps again; the beat itself stays stopped until Play is pressed.
+                // (If the first setup failed, start() redoes all of it, category included.)
+                guard self.wantsRunning, self.sessionState == .ready else { return }
+                self.activateSession { try AVAudioSession.sharedInstance().setActive(true) }
+            @unknown default:
+                break
             }
         }
-        center.addObserver(forName: AVAudioSession.routeChangeNotification, object: nil, queue: .main) { [weak self] _ in
+        center.addObserver(forName: AVAudioSession.routeChangeNotification, object: nil, queue: .main) { [weak self] note in
+            guard let self else { return }
             let latency = AVAudioSession.sharedInstance().outputLatency
-            self?.update { $0.latency = latency }
+            self.update { $0.latency = latency }
+            let raw = note.userInfo?[AVAudioSessionRouteChangeReasonKey] as? UInt
+            if raw == AVAudioSession.RouteChangeReason.oldDeviceUnavailable.rawValue {
+                // Headphones unplugged: don't carry on out loud through the speaker.
+                self.onPlaybackInterrupted?()
+            }
         }
     }
 }
