@@ -11,6 +11,8 @@ A metronome for young kids (about 6), for iPhone and iPad. Hoppy the frog hops f
 - **Hats to unlock.** Stars unlock 🎀 🌼 🧢 🎩 👑 for Hoppy. Tap the hat chip to switch.
 - **Tap speed 🥁.** Tap the drum a few times and the metronome matches your speed.
 - **Day/night.** Light mode is a sunny pond. Dark mode is a night pond with a sleeping moon and fireflies that pulse on the beat.
+- **Keeps playing with the screen off.** Lock the phone or switch apps and the beat carries on (the `audio` background mode). The screen stays awake while it plays, unless you lock it yourself.
+- **Lock Screen and Dynamic Island.** While the beat plays, a Live Activity shows Hoppy (with hat), the speed animal and BPM, the sound, the beats per bar and how long it has been playing, with a Stop button.
 - Strong haptic on beat 1 and light haptics on the other beats (iPhone). Leave it alone for 30 seconds and Hoppy falls asleep 💤.
 
 ## Timing
@@ -25,7 +27,7 @@ xcodegen generate
 open HoppyBeat.xcodeproj
 ```
 
-Select your team under Signing and change the bundle id (`com.example.hoppybeat`) before running on a device. Requires iOS 17+.
+Select your team under Signing and change the bundle ids before running on a device: the app (`com.example.hoppybeat`) and its Live Activity extension (`com.example.hoppybeat.LiveActivity`), which must start with the app's id. Requires iOS 17+.
 
 UI smoke test (taps, clapping, tap speed, landscape layout):
 
