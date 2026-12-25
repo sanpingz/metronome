@@ -15,7 +15,7 @@ enum SoundSynth {
         bank[Slot.frogAccent] = ribbit(accent: true)
         bank[Slot.frogBeat] = ribbit(accent: false)
         bank[Slot.clap] = clap()
-        for semitone in 0...12 {
+        for semitone in Slot.pianoRange {
             bank[Slot.pianoBase + semitone] = piano(semitone: semitone)
         }
         return bank

@@ -26,9 +26,10 @@ enum Slot {
     static let frogAccent = 6
     static let frogBeat = 7
     static let clap = 8
-    static let pianoBase = 9    // 13 semitones, C5 ... C6
-    static let voiceBase = 22   // spoken "one" ... "eight"
-    static let count = 30
+    static let pianoBase = 14   // C5; the piano fills slots 9 ... 26
+    static let pianoRange = -5...12  // semitones from `pianoBase`: G4 ... C6
+    static let voiceBase = 27   // spoken "one" ... "eight"
+    static let count = 35
 }
 
 /// Sample-accurate metronome. One `AVAudioSourceNode` renders every click itself, so beats never

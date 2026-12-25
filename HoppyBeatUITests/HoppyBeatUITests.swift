@@ -59,7 +59,7 @@ final class HoppyBeatUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Tap the pond to play! 🎹"].exists)
         attach("secret-start")
 
-        for i in 0..<11 {
+        for i in 0..<51 {
             XCTAssertFalse(app.staticTexts["Bravo!"].exists, "Song ended early, at note \(i)")
             spot(0.5, 0.6).tap()
             if i == 6 {
@@ -70,6 +70,22 @@ final class HoppyBeatUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Bravo!"].waitForExistence(timeout: 2))
         attach("secret-bravo")
         XCTAssertFalse(app.staticTexts["Jingle Bells"].exists)
+    }
+
+    /// Hoppy dozes off after 30 seconds, but the song picks up where it was.
+    func testSecretSongSurvivesANap() {
+        let (app, spot) = launchForSongs()
+        for _ in 0..<3 { spot(0.74, 0.25).tap() }
+        let progress = app.descendants(matching: .any)["Song progress"]
+        XCTAssertTrue(progress.waitForExistence(timeout: 2))
+        XCTAssertEqual(progress.value as? String, "0 of 51")
+        for _ in 0..<20 { spot(0.5, 0.6).tap() }
+        XCTAssertEqual(progress.value as? String, "20 of 51")
+        sleep(32)
+        attach("secret-nap")
+        spot(0.5, 0.6).tap()
+        XCTAssertEqual(progress.value as? String, "21 of 51", "The nap lost the song")
+        attach("secret-after-nap")
     }
 
     /// Every visit to the sun brings the next song, and after the last one it starts over.

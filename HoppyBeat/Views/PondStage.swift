@@ -65,7 +65,7 @@ struct PondStage: View {
 
     /// "Now playing", for as long as the secret song lasts.
     @ViewBuilder private var songLabel: some View {
-        if model.songNote != nil {
+        if let note = model.songNote {
             HStack(spacing: 6 * s) {
                 Text(model.song.emoji)
                 Text(model.song.title)
@@ -73,12 +73,30 @@ struct PondStage: View {
             }
             .font(.kid(20 * s))
             .lineLimit(1)
+            .padding(.bottom, 9 * s)
+            .overlay(alignment: .bottom) { songProgress(note, of: model.song.notes.count) }
             .padding(.horizontal, 16 * s)
             .padding(.vertical, 8 * s)
             .background(Capsule().fill(Kit.piano.tint).shadow(color: .black.opacity(0.2), radius: 4 * s, y: 3 * s))
             .allowsHitTesting(false)
             .transition(.scale.combined(with: .opacity))
         }
+    }
+
+    /// Fills up as the song is played, so the player can see the end coming.
+    private func songProgress(_ played: Int, of total: Int) -> some View {
+        Capsule()
+            .fill(.white.opacity(0.3))
+            .overlay {
+                Capsule().fill(.white)
+                    .scaleEffect(x: Double(played) / Double(total), anchor: .leading)
+                    .animation(.easeOut(duration: 0.2), value: played)
+            }
+            .clipShape(Capsule())
+            .frame(height: 5 * s)
+            .accessibilityElement()
+            .accessibilityLabel("Song progress")
+            .accessibilityValue("\(played) of \(total)")
     }
 
     @ViewBuilder private var hint: some View {

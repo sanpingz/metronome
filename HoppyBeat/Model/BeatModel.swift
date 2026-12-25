@@ -220,8 +220,8 @@ final class BeatModel {
             clap()
             return
         }
-        if isSleeping(at: CACurrentMediaTime()) { songNote = nil }
         touch()
+        // A song waits however long the player takes, even while Hoppy naps. Play puts it away.
         if let note = songNote {
             singNote(note)
         } else {

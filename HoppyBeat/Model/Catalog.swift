@@ -155,29 +155,71 @@ enum Hat: Int, CaseIterable {
 struct SecretSong {
     let emoji: String
     let title: String
-    /// Semitones above C, for the 13 piano sounds.
+    /// Semitones above C (negative below it), within `Slot.pianoRange`.
     let notes: [Int]
 
-    /// Notes are written as on the piano: `C D E F G A Bb B`, and `c` for the C an octave up.
-    private init(_ emoji: String, _ title: String, _ notes: String) {
+    /// Notes are written as on the piano: `C D E F G A Bb B`, with `c` for the C an octave up and
+    /// `G,` for the G below. One line per line of the lyrics; `verses` plays it all again.
+    private init(_ emoji: String, _ title: String, verses: Int = 1, _ notes: String) {
         self.emoji = emoji
         self.title = title
-        self.notes = notes.split(separator: " ").compactMap { Self.semitones[String($0)] }
+        let verse = notes.split(whereSeparator: \.isWhitespace).compactMap { Self.semitones[String($0)] }
+        self.notes = Array(repeating: verse, count: verses).flatMap { $0 }
     }
 
-    private static let semitones = ["C": 0, "D": 2, "E": 4, "F": 5, "G": 7, "A": 9, "Bb": 10, "B": 11, "c": 12]
+    private static let semitones = ["G,": -5, "C": 0, "D": 2, "E": 4, "F": 5, "G": 7, "A": 9, "Bb": 10, "B": 11, "c": 12]
 
     static let all = [
-        SecretSong("🎄", "Jingle Bells", "E E E E E E E G C D E"),
-        SecretSong("🌟", "Twinkle, Twinkle", "C C G G A A G F F E E D D C"),
-        SecretSong("🐑", "Mary's Lamb", "E D C D E E E E D D E D C"),
-        SecretSong("🐯", "Two Tigers", "C D E C C D E C E F G E F G"),
-        SecretSong("🥐", "Hot Cross Buns", "E D C E D C C C C C D D D D E D C"),
-        SecretSong("🎻", "Ode to Joy", "E E F G G F E D C C D E D C C"),
-        SecretSong("🌉", "London Bridge", "G A G F E F G D G E C"),
-        SecretSong("🚣", "Row Your Boat", "C C C D E E D E F G c c c G G G E E E C C C G F E D C"),
-        SecretSong("🚜", "Old MacDonald", "F F F C D D C A A G G F"),
-        SecretSong("🎂", "Happy Birthday", "C C D C F E C C D C G F C C c A F E D Bb Bb A F G F"),
+        SecretSong("🎄", "Jingle Bells", """
+            E E E E E E E G C D E
+            F F F F F E E E E E D D E D G
+            E E E E E E E G C D E
+            F F F F F E E E E G G F D C
+            """),
+        SecretSong("🌟", "Twinkle, Twinkle", """
+            C C G G A A G F F E E D D C
+            G G F F E E D G G F F E E D
+            C C G G A A G F F E E D D C
+            """),
+        SecretSong("🐑", "Mary's Lamb", verses: 2, """
+            E D C D E E E D D D E G G
+            E D C D E E E E D D E D C
+            """),
+        SecretSong("🐯", "Two Tigers", """
+            C D E C C D E C
+            E F G E F G
+            G A G F E C G A G F E C
+            C G, C C G, C
+            """),
+        SecretSong("🥐", "Hot Cross Buns", verses: 2, """
+            E D C E D C
+            C C C C D D D D E D C
+            """),
+        SecretSong("🎻", "Ode to Joy", """
+            E E F G G F E D C C D E E D D
+            E E F G G F E D C C D E D C C
+            D D E C D E F E C D E F E D C D G,
+            E E F G G F E D C C D E D C C
+            """),
+        SecretSong("🌉", "London Bridge", verses: 2, """
+            G A G F E F G D E F E F G
+            G A G F E F G D G E C
+            """),
+        SecretSong("🚣", "Row Your Boat", verses: 2, """
+            C C C D E E D E F G
+            c c c G G G E E E C C C G F E D C
+            """),
+        SecretSong("🚜", "Old MacDonald", """
+            F F F C D D C A A G G F
+            C F F F C D D C A A G G F
+            C C F F F C C F F F
+            F F F F F F F F F F F F
+            F F F C D D C A A G G F
+            """),
+        SecretSong("🎂", "Happy Birthday", verses: 2, """
+            C C D C F E C C D C G F
+            C C c A F E D Bb Bb A F G F
+            """),
     ]
 }
 
