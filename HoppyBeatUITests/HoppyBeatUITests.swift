@@ -23,7 +23,7 @@ final class HoppyBeatUITests: XCTestCase {
         app.buttons["Play"].tap()
         let hint = app.staticTexts["Tap the pond on the beat! 👏"]
         XCTAssertTrue(hint.waitForExistence(timeout: 3))
-        attach(app, "portrait-playing")
+        attach("portrait-playing")
         app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.3)).tap()
         XCTAssertTrue(hint.waitForNonExistence(timeout: 3), "Pond tap was not registered as a clap")
         app.buttons["Clap along"].tap()
@@ -31,9 +31,14 @@ final class HoppyBeatUITests: XCTestCase {
         // Landscape: everything still reachable and on screen.
         XCUIDevice.shared.orientation = .landscapeLeft
         sleep(2)
-        attach(app, "landscape-playing")
+        attach("landscape-playing")
         for label in ["Stop", "Clap along", "Tap to set the speed", "Rocket speed", "More hops"] {
             XCTAssertTrue(app.buttons[label].isHittable, "\(label) not hittable in landscape")
+        }
+        let window = app.windows.firstMatch.frame
+        let pond = app.otherElements["Pond. Tap on the beat to clap along."].frame
+        if UIDevice.current.userInterfaceIdiom == .phone, window.width / window.height > 2 {
+            XCTAssertGreaterThan(pond.minX, 40, "Pond runs under the notch in landscape")
         }
         app.buttons["Stop"].tap()
         XCTAssertTrue(app.buttons["Play"].waitForExistence(timeout: 2))
@@ -41,8 +46,128 @@ final class HoppyBeatUITests: XCTestCase {
         XCUIDevice.shared.orientation = .portrait
     }
 
-    private func attach(_ app: XCUIApplication, _ name: String) {
-        let shot = XCTAttachment(screenshot: app.screenshot())
+    /// Three taps on the sun, then the pond plays a song one tap at a time.
+    func testSecretSong() {
+        let (app, spot) = launchForSongs()
+        for _ in 0..<3 { spot(0.74, 0.25).tap() }
+        XCTAssertTrue(app.staticTexts["Jingle Bells"].waitForExistence(timeout: 2))
+        XCTAssertTrue(app.staticTexts["Tap the pond to play! 🎹"].exists)
+        attach("secret-start")
+
+        for i in 0..<11 {
+            XCTAssertFalse(app.staticTexts["Bravo!"].exists, "Song ended early, at note \(i)")
+            spot(0.5, 0.6).tap()
+            if i == 6 {
+                XCTAssertTrue(app.staticTexts["Jingle Bells"].exists, "The name should stay up while playing")
+                attach("secret-song")
+            }
+        }
+        XCTAssertTrue(app.staticTexts["Bravo!"].waitForExistence(timeout: 2))
+        attach("secret-bravo")
+        XCTAssertFalse(app.staticTexts["Jingle Bells"].exists)
+    }
+
+    /// Every visit to the sun brings the next song, and after the last one it starts over.
+    func testSecretSongsTakeTurns() {
+        let (app, spot) = launchForSongs()
+        for title in ["Jingle Bells", "Twinkle, Twinkle", "Mary's Lamb", "Two Tigers", "Hot Cross Buns", "Ode to Joy",
+                      "London Bridge", "Row Your Boat", "Old MacDonald", "Happy Birthday", "Jingle Bells"] {
+            for _ in 0..<3 { spot(0.74, 0.25).tap() }
+            XCTAssertTrue(app.staticTexts[title].waitForExistence(timeout: 2), "Expected \(title)")
+            attach("title-\(title)")
+            // Playing the metronome puts the song away.
+            app.buttons["Play"].tap()
+            app.buttons["Stop"].tap()
+        }
+    }
+
+    /// The returned function finds a spot on the pond, from (0, 0) to (1, 1). It's anchored to the
+    /// app, not the pond: looking the pond up for every tap is too slow.
+    private func launchForSongs() -> (XCUIApplication, (CGFloat, CGFloat) -> XCUICoordinate) {
+        let app = XCUIApplication()
+        app.launchArguments = ["-beats", "4", "-stars", "0", "-hat", "0", "-nextSong", "0"]
+        XCUIDevice.shared.orientation = .portrait
+        app.launch()
+        let pond = app.otherElements["Pond. Tap on the beat to clap along."]
+        XCTAssertTrue(pond.waitForExistence(timeout: 10))
+        let frame = pond.frame
+        return (app, { x, y in
+            app.coordinate(withNormalizedOffset: .zero)
+                .withOffset(CGVector(dx: frame.minX + frame.width * x, dy: frame.minY + frame.height * y))
+        })
+    }
+
+    /// Hats are earned in order, and Hoppy can wear every one that's unlocked.
+    func testChampionHats() {
+        let app = XCUIApplication()
+        XCUIDevice.shared.orientation = .portrait
+        // Wearing the crown (hat 5): the next ones up to 4,037 stars, then back to no hat.
+        app.launchArguments = ["-beats", "4", "-stars", "4037", "-hat", "5"]
+        app.launch()
+        let chip = app.buttons["Change hat"]
+        XCTAssertTrue(chip.waitForExistence(timeout: 10))
+        XCTAssertEqual(chip.value as? String, "👑")
+        for hat in ["🎧", "🎓", "🦋", "🌈", "🦄", ""] {
+            chip.tap()
+            XCTAssertEqual(chip.value as? String ?? "", hat)
+            attach("hat-4037-\(hat)")
+        }
+        // Everything is unlocked at 10,000.
+        app.launchArguments = ["-beats", "4", "-stars", "10000", "-hat", "10"]
+        app.launch()
+        XCTAssertTrue(chip.waitForExistence(timeout: 10))
+        for hat in ["🐲", "💎", "🏆", ""] {
+            chip.tap()
+            XCTAssertEqual(chip.value as? String ?? "", hat)
+            attach("hat-10000-\(hat)")
+        }
+    }
+
+    /// iPhone Duo: every control stays reachable, and off the crease, in every pose.
+    @MainActor
+    func testDuoPoses() throws {
+        let device = XCUIDevice.shared
+        guard #available(iOS 27.1, *), let hinge = device.hinge else {
+            throw XCTSkip("Needs iPhone Duo")
+        }
+        let app = XCUIApplication()
+        app.launchArguments = ["-bpm", "96", "-beats", "4", "-kit", "wood", "-stars", "30", "-hat", "0", "-autoplay", "YES"]
+        app.launch()
+        defer {
+            hinge.angle = .pi
+            device.orientation = .portrait
+        }
+
+        for (pose, angle) in [("open", CGFloat.pi), ("folded", .pi * 0.6), ("closed", 0)] {
+            hinge.angle = angle
+            for (name, orientation) in [("portrait", UIDeviceOrientation.portrait), ("landscape", .landscapeLeft)] {
+                device.orientation = orientation
+                sleep(2)
+                let label = "duo-\(pose)-\(name)"
+                attach(label)
+
+                let window = app.windows.firstMatch.frame
+                let sideways = window.width > window.height
+                for control in ["Stop", "Clap along", "Tap to set the speed", "Snail speed", "Rocket speed",
+                                "Slower", "Faster", "Fewer hops", "More hops", "Change hat"] {
+                    let button = app.buttons[control]
+                    XCTAssertTrue(button.isHittable, "\(control) not hittable: \(label)")
+                    let frame = button.frame
+                    XCTAssertTrue(window.contains(frame), "\(control) off screen: \(label)")
+                    if pose == "folded" {
+                        let crosses = sideways
+                            ? frame.minX < window.midX && frame.maxX > window.midX
+                            : frame.minY < window.midY && frame.maxY > window.midY
+                        XCTAssertFalse(crosses, "\(control) sits on the fold: \(label)")
+                    }
+                }
+            }
+        }
+    }
+
+    private func attach(_ name: String) {
+        // Not `app.screenshot()`, which comes out cropped after a rotation.
+        let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
         shot.name = name
         shot.lifetime = .keepAlways
         add(shot)

@@ -15,29 +15,75 @@ struct PondStage: View {
             TimelineView(.animation(minimumInterval: model.isPlaying ? nil : 1.0 / 30)) { _ in
                 PondScene(size: geo.size, t: CACurrentMediaTime(), model: model, pal: pal, s: s)
             }
+            .contentShape(shape)
+            // Fire on touch-down: on-beat clapping needs the moment the finger lands.
+            .gesture(
+                DragGesture(minimumDistance: 0).updating($touching) { touch, state, _ in
+                    if !state {
+                        let sun = PondLayout.sun(in: geo.size)
+                        let distance = hypot(touch.startLocation.x - sun.center.x, touch.startLocation.y - sun.center.y)
+                        // Reaches past the rays, for small fingers.
+                        model.stageTapped(onSun: distance < sun.radius * 2)
+                    }
+                    state = true
+                })
         }
         .clipShape(shape)
-        .contentShape(shape)
-        // Fire on touch-down: on-beat clapping needs the moment the finger lands.
-        .gesture(
-            DragGesture(minimumDistance: 0).updating($touching) { _, state, _ in
-                if !state { model.stageTapped() }
-                state = true
-            })
         .overlay(alignment: .top) {
-            VStack(spacing: 8 * s) {
-                StageHUD()
-                hint
+            GeometryReader { geo in
+                VStack(spacing: 8 * s) {
+                    StageHUD()
+                    songLabel
+                    hint
+                }
+                .animation(.spring(response: 0.35, dampingFraction: 0.6), value: model.songNote == nil)
+                .padding(12 * s)
+                .padding(cameraInsets(in: geo))
             }
-            .padding(12 * s)
         }
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Pond. Tap on the beat to clap along.")
     }
 
+    /// Room for a camera that covers a corner of the pond, where the badges would be.
+    private func cameraInsets(in geo: GeometryProxy) -> EdgeInsets {
+        guard #available(iOS 27.1, *) else { return EdgeInsets() }
+        let width = geo.size.width
+        let badges = CGRect(x: 0, y: 0, width: width, height: 60 * s)
+        var insets = EdgeInsets()
+        for camera in geo.reservedRegions(kind: .occlusion).map(\.frame) where camera.intersects(badges) {
+            if width - camera.minX < width * 0.35 {
+                insets.trailing = max(insets.trailing, width - camera.minX)
+            } else if camera.maxX < width * 0.35 {
+                insets.leading = max(insets.leading, camera.maxX)
+            } else {
+                insets.top = max(insets.top, camera.maxY)
+            }
+        }
+        return insets
+    }
+
+    /// "Now playing", for as long as the secret song lasts.
+    @ViewBuilder private var songLabel: some View {
+        if model.songNote != nil {
+            HStack(spacing: 6 * s) {
+                Text(model.song.emoji)
+                Text(model.song.title)
+                    .foregroundStyle(.white)
+            }
+            .font(.kid(20 * s))
+            .lineLimit(1)
+            .padding(.horizontal, 16 * s)
+            .padding(.vertical, 8 * s)
+            .background(Capsule().fill(Kit.piano.tint).shadow(color: .black.opacity(0.2), radius: 4 * s, y: 3 * s))
+            .allowsHitTesting(false)
+            .transition(.scale.combined(with: .opacity))
+        }
+    }
+
     @ViewBuilder private var hint: some View {
-        if model.isPlaying && model.clapsThisRun == 0 {
-            Text("Tap the pond on the beat! 👏")
+        if (model.isPlaying && model.clapsThisRun == 0) || model.songNote == 0 {
+            Text(model.isPlaying ? "Tap the pond on the beat! 👏" : "Tap the pond to play! 🎹")
                 .font(.kid(15 * s, .bold))
                 .foregroundStyle(.white)
                 .padding(.horizontal, 14 * s)
@@ -74,6 +120,14 @@ struct PondLayout {
         slot = (w - 2 * margin) / CGFloat(columns)
         padSize = min(slot * 0.84, h * (rows == 2 ? 0.22 : 0.28), w * 0.3)
         frogSize = min(padSize * 0.95, h * 0.25)
+    }
+
+    /// The sun by day, the moon by night.
+    static func sun(in size: CGSize) -> (center: CGPoint, radius: CGFloat) {
+        // On a short, wide pond (iPhone Duo closed) the hat badge hangs lower and further in,
+        // so sit in the gap between the two badges.
+        let x = size.width > size.height * 1.5 ? 0.4 : 0.74
+        return (CGPoint(x: size.width * x, y: size.height * 0.25), min(size.width, size.height) * 0.075)
     }
 
     func padCenter(_ i: Int) -> CGPoint {
@@ -120,6 +174,7 @@ struct PondScene: View {
             frog(layout, pose)
             if pal.isNight { fireflies(layout, clock) }
             sleepyZs(layout, pose)
+            songNote(layout)
             feedbackBubble
         }
         .frame(width: size.width, height: size.height, alignment: .topLeading)
@@ -129,7 +184,7 @@ struct PondScene: View {
 
     @ViewBuilder private func sky(_ L: PondLayout, _ clock: BeatClock?) -> some View {
         let w = size.width, h = size.height
-        let r = min(w, h) * 0.075
+        let sun = PondLayout.sun(in: size)
         let downbeat = clock.map { $0.beatInBar == 0 ? exp(-$0.since * 5) : 0 } ?? 0
 
         LinearGradient(colors: [pal.skyTop, pal.skyBottom], startPoint: .top, endPoint: .bottom)
@@ -145,9 +200,9 @@ struct PondScene: View {
                     ctx.fill(Path(ellipseIn: CGRect(x: x, y: y, width: d, height: d)), with: .color(.white.opacity(o)))
                 }
             }
-            MoonView(radius: r)
+            MoonView(radius: sun.radius)
                 .scaleEffect(1 + 0.06 * downbeat)
-                .position(x: w * 0.74, y: h * 0.25)
+                .position(sun.center)
         } else {
             ForEach(0..<3, id: \.self) { i in
                 let cw = w * (0.16 + 0.05 * CGFloat(i))
@@ -157,9 +212,9 @@ struct PondScene: View {
                 CloudView(width: cw)
                     .position(x: x, y: h * (0.1 + 0.08 * CGFloat(i)))
             }
-            SunView(radius: r, t: t)
+            SunView(radius: sun.radius, t: t)
                 .scaleEffect(1 + 0.08 * downbeat)
-                .position(x: w * 0.74, y: h * 0.25)
+                .position(sun.center)
         }
     }
 
@@ -294,6 +349,20 @@ struct PondScene: View {
                     .position(x: pose.point.x + L.frogSize * (0.35 + 0.3 * e),
                               y: pose.point.y - L.frogSize * (0.95 + 0.8 * e))
             }
+        }
+    }
+
+    /// A music note floats up from Hoppy for every note of the secret song.
+    @ViewBuilder private func songNote(_ L: PondLayout) -> some View {
+        let e = t - model.hopTime
+        if let note = model.songNote, note > 0, e >= 0, e < 0.8 {
+            let seat = L.seat(0)
+            Text(note.isMultiple(of: 2) ? "♫" : "♪")
+                .font(.kid(L.frogSize * 0.6))
+                .foregroundStyle(.white)
+                .shadow(color: pal.padDark.opacity(0.8), radius: 0, x: 2 * s, y: 3 * s)
+                .opacity(1 - e / 0.8)
+                .position(x: seat.x + L.frogSize * (0.6 + 0.3 * e), y: seat.y - L.frogSize * (1.2 + 0.9 * e))
         }
     }
 

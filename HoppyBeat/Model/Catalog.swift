@@ -100,7 +100,9 @@ struct SpeedAnimal: Identifiable, Equatable {
 
 /// Rewards for clapping on the beat.
 enum Hat: Int, CaseIterable {
+    // The chosen hat is saved by position, so only add new ones at the end.
     case none, bow, daisy, cap, topHat, crown
+    case headphones, graduate, butterfly, rainbow, unicorn, dragon, diamond, trophy
 
     var emoji: String? {
         switch self {
@@ -110,6 +112,14 @@ enum Hat: Int, CaseIterable {
         case .cap: "🧢"
         case .topHat: "🎩"
         case .crown: "👑"
+        case .headphones: "🎧"
+        case .graduate: "🎓"
+        case .butterfly: "🦋"
+        case .rainbow: "🌈"
+        case .unicorn: "🦄"
+        case .dragon: "🐲"
+        case .diamond: "💎"
+        case .trophy: "🏆"
         }
     }
 
@@ -121,6 +131,14 @@ enum Hat: Int, CaseIterable {
         case .cap: 20
         case .topHat: 35
         case .crown: 60
+        case .headphones: 100
+        case .graduate: 250
+        case .butterfly: 500
+        case .rainbow: 1_000
+        case .unicorn: 2_500
+        case .dragon: 5_000
+        case .diamond: 7_500
+        case .trophy: 10_000
         }
     }
 
@@ -131,6 +149,36 @@ enum Hat: Int, CaseIterable {
     static func next(after stars: Int) -> Hat? {
         allCases.first { $0.starsNeeded > stars }
     }
+}
+
+/// Tunes hidden behind the sun. Each tap plays one note; the player brings the rhythm.
+struct SecretSong {
+    let emoji: String
+    let title: String
+    /// Semitones above C, for the 13 piano sounds.
+    let notes: [Int]
+
+    /// Notes are written as on the piano: `C D E F G A Bb B`, and `c` for the C an octave up.
+    private init(_ emoji: String, _ title: String, _ notes: String) {
+        self.emoji = emoji
+        self.title = title
+        self.notes = notes.split(separator: " ").compactMap { Self.semitones[String($0)] }
+    }
+
+    private static let semitones = ["C": 0, "D": 2, "E": 4, "F": 5, "G": 7, "A": 9, "Bb": 10, "B": 11, "c": 12]
+
+    static let all = [
+        SecretSong("🎄", "Jingle Bells", "E E E E E E E G C D E"),
+        SecretSong("🌟", "Twinkle, Twinkle", "C C G G A A G F F E E D D C"),
+        SecretSong("🐑", "Mary's Lamb", "E D C D E E E E D D E D C"),
+        SecretSong("🐯", "Two Tigers", "C D E C C D E C E F G E F G"),
+        SecretSong("🥐", "Hot Cross Buns", "E D C E D C C C C C D D D D E D C"),
+        SecretSong("🎻", "Ode to Joy", "E E F G G F E D C C D E D C C"),
+        SecretSong("🌉", "London Bridge", "G A G F E F G D G E C"),
+        SecretSong("🚣", "Row Your Boat", "C C C D E E D E F G c c c G G G E E E C C C G F E D C"),
+        SecretSong("🚜", "Old MacDonald", "F F F C D D C A A G G F"),
+        SecretSong("🎂", "Happy Birthday", "C C D C F E C C D C G F C C c A F E D Bb Bb A F G F"),
+    ]
 }
 
 extension Comparable {

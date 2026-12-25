@@ -311,6 +311,8 @@ struct RepeatButton: View {
             .onChange(of: pressed) { _, isDown in
                 if !isDown { repeater.stop() }
             }
+            // Opening or closing iPhone Duo mid-press swaps the layout, so the release never arrives.
+            .onDisappear { repeater.stop() }
             .accessibilityAddTraits(.isButton)
             .accessibilityAction { action() }
     }

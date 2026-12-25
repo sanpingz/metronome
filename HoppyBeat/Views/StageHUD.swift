@@ -8,9 +8,10 @@ struct StageHUD: View {
 
     var body: some View {
         HStack(alignment: .top) {
-            starBadge
+            // Without `fixedSize`, each gets a third of the row and squeezes its emoji away.
+            starBadge.fixedSize()
             Spacer()
-            hatButton
+            hatButton.fixedSize()
         }
     }
 
@@ -78,5 +79,6 @@ struct StageHUD: View {
         }
         .buttonStyle(BouncyButtonStyle())
         .accessibilityLabel(unlocked.count > 1 ? "Change hat" : "Earn stars to unlock hats")
+        .accessibilityValue(model.hat.emoji ?? "")
     }
 }

@@ -47,12 +47,17 @@ final class BeatModel {
     private(set) var tapTempoTime: Double = -100
     private(set) var clapTime: Double = -100
     private(set) var clapsThisRun = 0
+    /// The next note of the secret song, or `nil` when none is being played.
+    private(set) var songNote: Int?
+    private(set) var song = SecretSong.all[0]
 
     @ObservationIgnored let engine = MetronomeEngine()
     @ObservationIgnored private let voice = VoiceCounter()
     @ObservationIgnored private let liveActivity = LiveActivityController()
     @ObservationIgnored private let defaults = UserDefaults.standard
     @ObservationIgnored private var tapTimes: [Double] = []
+    @ObservationIgnored private var sunTapTimes: [Double] = []
+    @ObservationIgnored private var nextSong = 0
     @ObservationIgnored private var lastScoredBeat = -1
     @ObservationIgnored private var lastHapticBeat = -1
     @ObservationIgnored private var watcher: Timer?
@@ -70,6 +75,7 @@ final class BeatModel {
         let savedStars = max(0, d.integer(forKey: "stars"))
         let savedHat = Hat(rawValue: d.integer(forKey: "hat")) ?? .none
         stars = savedStars
+        nextSong = max(0, d.integer(forKey: "nextSong"))
         hat = Hat.unlocked(stars: savedStars).contains(savedHat) ? savedHat : .none
 
         let (b, n, k) = (Double(bpm), beatsPerBar, kit)
@@ -164,6 +170,7 @@ final class BeatModel {
         lastHapticBeat = -1
         streak = 0
         clapsThisRun = 0
+        songNote = nil
         feedback = nil
         engine.play()
         isPlaying = true
@@ -208,12 +215,48 @@ final class BeatModel {
     // MARK: - Play along
 
     /// Taps on the pond: clap along while playing, make Hoppy jump while stopped.
-    func stageTapped() {
+    func stageTapped(onSun: Bool = false) {
         if isPlaying {
             clap()
+            return
+        }
+        if isSleeping(at: CACurrentMediaTime()) { songNote = nil }
+        touch()
+        if let note = songNote {
+            singNote(note)
         } else {
-            touch()
             hop()
+            if onSun { sunTapped() } else { sunTapTimes.removeAll() }
+        }
+    }
+
+    // MARK: - Shh! 🤫
+
+    /// Tickle the sun (or the sleeping moon) three times and the pond becomes a piano:
+    /// every tap plays the next note, in whatever rhythm the player likes. Each visit to the
+    /// sun brings the next song.
+    private func sunTapped() {
+        let now = CACurrentMediaTime()
+        if let last = sunTapTimes.last, now - last > 3 { sunTapTimes.removeAll() }
+        sunTapTimes.append(now)
+        guard sunTapTimes.count >= 3 else { return }
+        sunTapTimes.removeAll()
+        song = SecretSong.all[nextSong % SecretSong.all.count]
+        nextSong = (nextSong + 1) % SecretSong.all.count
+        defaults.set(nextSong, forKey: "nextSong")
+        songNote = 0
+        // Just a chime: the confetti waits for the end of the song.
+        engine.trigger(slot: Slot.bellAccent, gain: 0.5)
+    }
+
+    private func singNote(_ note: Int) {
+        hopTime = CACurrentMediaTime()
+        engine.trigger(slot: Slot.pianoBase + song.notes[note], gain: 1)
+        if note + 1 < song.notes.count {
+            songNote = note + 1
+        } else {
+            songNote = nil
+            celebrate("🌟", "Bravo!")
         }
     }
 
@@ -329,8 +372,10 @@ final class BeatModel {
             defaults.set(newHat.rawValue, forKey: "hat")
             refreshActivity()
             celebrate(newHat.emoji ?? "🎉", "New hat!")
+        } else if stars % 1_000 == 0 {
+            celebrate("🎆", "\(stars.formatted()) stars!")
         } else if stars % 10 == 0 {
-            celebrate("⭐️", "\(stars) stars!")
+            celebrate("⭐️", "\(stars.formatted()) stars!")
         } else if streak % 8 == 0 {
             celebrate("🔥", "Super hopper!")
         }
