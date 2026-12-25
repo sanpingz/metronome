@@ -23,19 +23,19 @@ A metronome for young kids (about 6), for iPhone, iPhone Duo and iPad. Hoppy the
 ## Build
 
 ```sh
-brew install xcodegen          # once
-xcodegen generate
 open HoppyBeat.xcodeproj
 ```
 
-Select your team under Signing and change the bundle ids before running on a device: the app (`com.example.hoppybeat`) and its Live Activity extension (`com.example.hoppybeat.LiveActivity`), which must start with the app's id. Requires iOS 17+.
+Choose your iPhone and press Run. Requires iOS 18+. To build with a different developer account, select your team under Signing and change the bundle ids: the app's, and its Live Activity extension's, which must start with the app's id.
 
-UI smoke test (taps, clapping, tap speed, landscape layout):
+**Don't run `xcodegen generate`.** The project began from `project.yml`, but the signing team, bundle ids, minimum iOS version and some build settings have since been changed in Xcode only, and regenerating would undo them. When you change the version number, change it in both places.
+
+UI tests (taps, clapping, tap speed, hats, songs, every orientation):
 
 ```sh
 xcodebuild test -project HoppyBeat.xcodeproj -scheme HoppyBeat -destination 'platform=iOS Simulator,name=iPhone 17e'
 ```
 
-On an iPhone Duo simulator (iOS 27.1+) the tests also open, half fold and close the phone in both orientations, and check that every control stays reachable and off the fold.
+On an iPhone Duo simulator (iOS 27.1+) the tests also open, half fold and close the phone in every orientation, and check that every control stays reachable and off the fold.
 
 `Tools/make-icon.sh` regenerates the app icon from the same SwiftUI frog the app draws.
