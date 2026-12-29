@@ -2,6 +2,77 @@
 
 A metronome for young kids (about 6), for iPhone, iPhone Duo and iPad. Hoppy the frog hops from lily pad to lily pad and lands exactly on every beat.
 
+## How to play
+
+**Start the beat.** Pick an animal for the speed, choose how many hops are in a bar, pick a sound and press Play. Hoppy lands on every beat.
+
+**Clap along for stars.** While the beat plays, tap 👏 or anywhere on the pond each time Hoppy lands.
+
+| Clap | Stars |
+|---|---|
+| Perfect! | ⭐️ |
+| Perfect, 3rd to 7th in a row | ⭐️⭐️ |
+| Perfect, 8th in a row and on | ⭐️⭐️⭐️ |
+| Great! | ⭐️, but the count of Perfects starts again |
+| A bit early 🐇 or a bit late 🐢 | None, and the streak 🔥 starts again |
+
+**Change hats.** Stars unlock hats. Tap the hat chip at the top of the pond to try on the next one.
+
+**Explore the pond.** Stop the beat, then tap the water, the flower, the reeds and the clouds. Switch the phone to Dark Mode for the night pond: the clouds are gone, but the moon and the night air hide other things.
+
+**Wait for visitors.** They only come while the beat plays and you clap on time, about once every 25 good claps. Some come only by day or only by night, and some only to see a long streak 🔥.
+
+**Play a song.** Stop the beat and tap the sun (or the moon) three times. Every tap on the pond then plays the next note, as fast or as slow as you like. Play a song to the end twice to earn its sticker. Pressing Play puts the song away.
+
+**Play the echo game.** Stop the beat and tap 👂. Listen to Hoppy's rhythm, then clap it back. Every note of a rhythm you get right earns ⭐️.
+
+**Fill the sticker book.** Stop the beat and tap 📖. Mystery shapes show what to look for next:
+
+- The green ring fills up each time you find it. When it's full, the sticker is yours.
+- `500⭐️` means it only turns up once you have that many stars.
+- `🔥 25` means it only comes during a streak of 25 or more.
+- `🌙` means it only comes out at night.
+- Tap the sticker of a song to play that song again.
+
+<details>
+<summary><b>All the secrets</b> (spoilers: don't show the kids!)</summary>
+
+### Hiding in the pond
+
+The number is how many finds the sticker takes. Later ones in each row are rarer or need more stars.
+
+| Tap | From the start | With more stars |
+|---|---|---|
+| Water | 🐟 10 · 🐠 10 · 🐡 6 · 🦐 5 · 🦀 5 · 🐬 3 · 🥾 2 · 🧦 2 | 250⭐️ 🦑 4 · 500⭐️ 🪼 3 · 1,000⭐️ 🐙 3 · 2,500⭐️ 🦈 2 · 5,000⭐️ 🔑 1 · 10,000⭐️ 🪙 1 · 20,000⭐️ 🧜‍♀️ 1 · 50,000⭐️ 🦕 1 |
+| Pink flower | 🐝 5 · 🐞 5 · 🦋 4 · 🐛 3 · 🐌 3 | 500⭐️ 🪲 2 · 2,500⭐️ 🦗 1 |
+| Reeds | Dragonfly 5 · 🦟 3 | 5,000⭐️ 🧚 1 |
+| Clouds (day) | 🌈 5 · ❄️ 3 | 1,000⭐️ 🌸 2 · 10,000⭐️ 🍬 1 |
+| Moon (night) | 💫 5 · ☄️ 3 | 1,000⭐️ 🛰️ 2 · 15,000⭐️ 🧑‍🚀 1 |
+| Night air (night) | ✨ 5 | |
+
+### Visitors
+
+The number is how many visits the sticker takes.
+
+| When | From the start | With more stars |
+|---|---|---|
+| Any time | 🦆 4 · 🐢 4 · 🦢 3 · 🦫 3 · ⛵️ 2 · 🦦 2 | 250⭐️ 🐧 2 · 500⭐️ 🦩 2 · 1,000⭐️ 🐊 2 · 2,500⭐️ 🦛 1 · 5,000⭐️ 🚤 1 · 10,000⭐️ 🐳 1 · 25,000⭐️ golden frog 1 |
+| Day | 🦋 4 · 🐦 3 · 🎈 2 · 🪁 2 | 500⭐️ 🦜 2 · 2,500⭐️ 🦅 1 · 5,000⭐️ 🚁 1 |
+| Night | 🦉 3 · 🦇 3 | 1,000⭐️ 👻 1 · 2,500⭐️ 🛸 1 |
+| Streak | 🔥 15 🦄 2 · 🔥 25 🐉 2 · 🔥 40 🧞 1 | |
+
+**The best secret:** with 50,000⭐️ and a streak of 50, Mom 🚣‍♀️ and Dad 🚣‍♂️ may come rowing by. The sticker book never hints at them.
+
+### Songs
+
+The sun knows 16 songs from the start. 24 more come one by one, from 100⭐️ to 50,000⭐️. A new song is the next one the sun plays.
+
+### Hats
+
+5⭐️ 🎀 · 12⭐️ 🌼 · 20⭐️ 🧢 · 35⭐️ 🎩 · 60⭐️ 👑 · 100⭐️ 🎧 · 250⭐️ 🎓 · 500⭐️ 🦋 · 1,000⭐️ 🌈 · 2,500⭐️ 🦄 · 5,000⭐️ 🐲 · 7,500⭐️ 🦖 · 10,000⭐️ 🦁 · 15,000⭐️ 🦚 · 20,000⭐️ 🐙 · 30,000⭐️ 🐳 · 40,000⭐️ ⛄️ · 50,000⭐️ 🌋 · 75,000⭐️ 🎪 · 100,000⭐️ 🎡 · 150,000⭐️ 🏰 · 200,000⭐️ 🤖 · 250,000⭐️ 🛸 · 300,000⭐️ 👽 · 400,000⭐️ 🌍 · 500,000⭐️ 🪐 · 600,000⭐️ 💫 · 750,000⭐️ 💎 · 1,000,000⭐️ 🏆
+
+</details>
+
 ## What's inside
 
 - **Hop on the beat.** Each lily pad is one beat in the bar. The pink-flower pad is beat 1. Hoppy squashes on landing, crouches, and jumps so that every landing is a beat. A big number pops up to help kids count. If there are more than 4 pads on a narrow screen, they wrap into a two-row path.
