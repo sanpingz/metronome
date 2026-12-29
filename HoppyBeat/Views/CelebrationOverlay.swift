@@ -6,7 +6,7 @@ struct CelebrationOverlay: View {
     @Environment(BeatModel.self) private var model
     @Environment(\.uiScale) private var s
 
-    private static let duration = 2.8
+    private static let duration = Celebration.duration
     private static let colors: [Color] = [
         Color(hex: 0xFF6B6B), Color(hex: 0xFFC93C), Color(hex: 0x5CC94A),
         Color(hex: 0x3BB8F0), Color(hex: 0x8E7CFF), Color(hex: 0xFF8FC7),

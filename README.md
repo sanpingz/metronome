@@ -7,10 +7,10 @@ A metronome for young kids (about 6), for iPhone, iPhone Duo and iPad. Hoppy the
 - **Hop on the beat.** Each lily pad is one beat in the bar. The pink-flower pad is beat 1. Hoppy squashes on landing, crouches, and jumps so that every landing is a beat. A big number pops up to help kids count. If there are more than 4 pads on a narrow screen, they wrap into a two-row path.
 - **Speeds named after animals.** 🐌 Snail · 🐢 Turtle · 🐰 Bunny · 🐎 Pony · 🐆 Cheetah · 🚀 Rocket. The −/+ buttons change the speed by 1; hold them to keep going (30–200 BPM).
 - **Six sounds, all generated in code** (no audio files): woodblock, drum, bell, *Song* (a do-mi-sol-do tune, or a scale climb for longer bars), *Ribbit* (a synthesized frog croak), and *Count*, which says "one, two, three…" in the device's language.
-- **Clap-along game.** Tap the pond or 👏 on the beat to earn ⭐️. Hits are judged by timing ("Perfect!", "Great!", "A bit early 🐇", "A bit late 🐢"), with streaks 🔥 and confetti.
+- **Clap-along game.** Tap the pond or 👏 on the beat to earn ⭐️. Hits are judged by timing ("Perfect!", "Great!", "A bit early 🐇", "A bit late 🐢"), with streaks 🔥 and confetti. Perfect after Perfect earns extra: ⭐️⭐️ from the 3rd in a row, ⭐️⭐️⭐️ from the 8th.
 - **Hats to unlock.** Stars unlock 🎀 🌼 🧢 🎩 👑 for Hoppy, and champions can earn 🎧 🎓 🦋 🌈 🦄 🐲 and many more, all the way to 1,000,000 stars. Tap the hat chip to switch.
 - **A pond to explore.** Poke around while the beat is stopped: more things are hiding than you'd think, and some only come out at night. Keep clapping on the beat and somebody may drop by.
-- **Sticker book 📖.** Everything found in the pond earns a sticker. Tap a song's sticker to play it again.
+- **Sticker book 📖.** Find things around the pond, clap for visitors and play songs to earn stickers. Common ones take a few goes, some are very rare, and more turn up as you collect stars. Tap a song's sticker to play it again.
 - **Echo game 👂.** Hoppy plays a rhythm, shown as dots, and you clap it back on the pond or with 👏. It grows as you go, and gets easier when it's too hard. Only the rhythm counts, not the speed.
 - **Tap speed 🥁.** Tap the drum a few times and the metronome matches your speed.
 - **Day/night.** Light mode is a sunny pond. Dark mode is a night pond with a sleeping moon and fireflies that pulse on the beat.

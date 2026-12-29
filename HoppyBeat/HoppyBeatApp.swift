@@ -16,9 +16,12 @@ struct HoppyBeatApp: App {
                 .task {
                     // Lets screenshots and UI checks start mid-song: `-autoplay YES`.
                     if UserDefaults.standard.bool(forKey: "autoplay") { model.start() }
-                    // Visitors come when they like, except with `-visitor Duck`.
+                }
+                .onChange(of: model.clapsThisRun) { _, claps in
+                    // Visitors come when they like, except with `-visitor Duck`: on the first clap.
                     let name = UserDefaults.standard.string(forKey: "visitor")
-                    if let visitor = Visitor.all.first(where: { $0.name == name }) { model.welcome(visitor) }
+                    guard claps == 1, let visitor = Visitor.all.first(where: { $0.name == name }) else { return }
+                    model.welcome(visitor)
                 }
                 #endif
         }

@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// Everything found so far. It never says how many there are in all: each page only teases the
-/// next few as mystery shapes.
+/// next few as mystery shapes, with a ring that fills up on the way to earning them.
 struct StickerBook: View {
     @Environment(BeatModel.self) private var model
     @Environment(\.palette) private var pal
@@ -54,7 +54,7 @@ struct StickerBook: View {
     private func page(_ page: Sticker.Page) -> some View {
         let all = Sticker.all.filter { $0.page == page }
         let found = all.filter { model.stickers.contains($0.id) }
-        let mysteries = all.filter { !model.stickers.contains($0.id) }.prefix(Self.mysteries)
+        let mysteries = mysteries(among: all.filter { !$0.isHidden && !model.stickers.contains($0.id) })
         return VStack(alignment: .leading, spacing: 10 * s) {
             Text(page.title)
                 .font(.kid(18 * s))
@@ -73,6 +73,17 @@ struct StickerBook: View {
                 ForEach(mysteries, content: mystery)
             }
         }
+    }
+
+    /// The ones already begun come first, then those that can be found at this time of day.
+    /// The last one is always something to collect stars for, as long as there is any.
+    private func mysteries(among missing: [Sticker]) -> [Sticker] {
+        let goal = missing.filter { $0.stars > model.stars }.prefix(1)
+        let open = missing.filter { $0.stars <= model.stars }
+        let begun = open.filter { model.progress(to: $0) > 0 }
+        let others = open.filter { model.progress(to: $0) == 0 }
+        let ranked = begun + others.filter { !$0.isNocturnal || pal.isNight } + others.filter { $0.isNocturnal && !pal.isNight }
+        return Array(ranked.prefix(Self.mysteries - goal.count) + goal)
     }
 
     private func foundSticker(_ sticker: Sticker) -> some View {
@@ -102,6 +113,12 @@ struct StickerBook: View {
         .frame(maxWidth: .infinity)
     }
 
+    private func hint(for sticker: Sticker) -> String {
+        if sticker.stars > model.stars { return "\(sticker.stars.asGoal)⭐️" }
+        if sticker.streak > 0 { return "🔥 \(sticker.streak)" }
+        return sticker.isNocturnal ? "🌙" : "?"
+    }
+
     private func mystery(_ sticker: Sticker) -> some View {
         VStack(spacing: 5 * s) {
             StickerArt(sticker: sticker, size: 42 * s)
@@ -109,13 +126,20 @@ struct StickerBook: View {
                 .opacity(0.16)
                 .frame(width: 70 * s, height: 70 * s)
                 .overlay(Circle().stroke(pal.softInk.opacity(0.5), style: StrokeStyle(lineWidth: 2 * s, dash: [6 * s, 5 * s])))
-            Text("?")
+                .overlay {
+                    Circle()
+                        .trim(from: 0, to: model.progress(to: sticker))
+                        .stroke(Color(hex: 0x5CC94A), style: StrokeStyle(lineWidth: 5 * s, lineCap: .round))
+                        .rotationEffect(.degrees(-90))
+                }
+            Text(hint(for: sticker))
                 .font(.kid(14 * s))
                 .foregroundStyle(pal.softInk)
         }
         .frame(maxWidth: .infinity)
         .accessibilityElement()
         .accessibilityLabel("Mystery sticker")
+        .accessibilityValue("\(model.progress(to: sticker).formatted(.percent.precision(.fractionLength(0)))) \(hint(for: sticker))")
     }
 }
 

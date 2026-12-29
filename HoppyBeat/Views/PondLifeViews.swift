@@ -4,7 +4,7 @@ import SwiftUI
 extension PondScene {
     /// After the rain, behind the hills.
     @ViewBuilder func rainbow(_ L: PondLayout) -> some View {
-        if let (_, e) = active(where: { if case .rain = $0 { true } else { false } }), e > 1.5 {
+        if let (_, e) = active(.rain), e > 1.5 {
             let radius = min(size.width * 0.42, size.height * 0.42)
             let band = radius * 0.055
             let colors: [UInt32] = [0xFF6B6B, 0xFF9F1C, 0xFFE14D, 0x5CC94A, 0x3BB8F0, 0x8E7CFF]
@@ -23,21 +23,26 @@ extension PondScene {
         }
     }
 
-    /// Rain falls from the cloud that was tickled, wherever it drifts.
+    /// Rain, or something nicer, falls from the cloud that was tickled, wherever it drifts.
     @ViewBuilder func rain(_ L: PondLayout) -> some View {
-        if let (secret, e) = active(where: { if case .rain = $0 { true } else { false } }), e < 3,
-           case .rain(let i) = secret.kind {
-            let cloud = PondLayout.cloud(i, in: size, at: t, scale: s)
+        if let (secret, e) = active(.rain), e < 4 {
+            let cloud = PondLayout.cloud(secret.cloud, in: size, at: t, scale: s)
+            let treat = secret.find == .rainbow ? nil : secret.find?.emoji
             Canvas { ctx, _ in
-                for k in 0..<22 {
-                    let fall = (hash01(k, 21) + e * 1.6).truncatingRemainder(dividingBy: 1)
+                ctx.opacity = min(1, 4 - e)
+                for k in 0..<(treat == nil ? 22 : 12) {
+                    let fall = (hash01(k, 21) + e * (treat == nil ? 1.6 : 0.6)).truncatingRemainder(dividingBy: 1)
                     let x = cloud.center.x + cloud.width * (hash01(k, 22) - 0.5) * 0.9
                     let top = cloud.center.y + cloud.width * 0.25
                     let y = top + (L.waterTop - top) * fall
+                    if let treat {
+                        ctx.draw(Text(treat).font(.system(size: 17 * s)), at: CGPoint(x: x + 5 * s * sin(e * 4 + Double(k)), y: y))
+                        continue
+                    }
                     var drop = Path()
                     drop.move(to: CGPoint(x: x, y: y))
                     drop.addLine(to: CGPoint(x: x, y: y + 9 * s))
-                    ctx.stroke(drop, with: .color(Color(hex: 0x3B9BE8).opacity(0.8 * min(1, 3 - e))),
+                    ctx.stroke(drop, with: .color(Color(hex: 0x3B9BE8).opacity(0.8)),
                                style: StrokeStyle(lineWidth: 3 * s, lineCap: .round))
                 }
             }
@@ -49,7 +54,7 @@ extension PondScene {
     func fish(_ L: PondLayout) -> some View {
         ForEach(model.secrets) { secret in
             let e = t - secret.time
-            if case .fish(let emoji) = secret.kind, e < secret.duration {
+            if secret.kind == .fish, e < secret.duration {
                 let start = point(secret.spot)
                 // Always toward the middle, so it never leaps out of the pond.
                 let way: CGFloat = secret.spot.x < 0.5 ? 1 : -1
@@ -57,8 +62,8 @@ extension PondScene {
                 let end = CGPoint(x: start.x + way * size.width * 0.18, y: start.y)
                 ZStack {
                     ripple(at: start, since: e)
-                    ripple(at: end, since: e - 1)
-                    if e < 1 {
+                    if secret.find != nil { ripple(at: end, since: e - 1) }
+                    if e < 1, let emoji = secret.find?.emoji {
                         Text(emoji)
                             .font(.system(size: 38 * s))
                             .scaleEffect(x: -way, y: 1)
@@ -69,7 +74,8 @@ extension PondScene {
                     }
                 }
                 .accessibilityElement()
-                .accessibilityLabel("Fish")
+                .accessibilityLabel(secret.find?.name ?? "Ripple")
+                .accessibilityIdentifier(secret.find == nil ? "Ripple" : "Fish")
             }
         }
     }
@@ -93,29 +99,38 @@ extension PondScene {
             if e < secret.duration {
                 let fade = min(1, (secret.duration - e) / 0.5)
                 switch secret.kind {
-                case .bug(let emoji):
+                case .bug:
                     // Round and round, up and away.
                     let flower = L.flower.center
                     let angle = e * 4
                     let reach = 12 + 16 * e
-                    Text(emoji)
+                    Text(secret.find?.emoji ?? "")
                         .font(.system(size: 28 * s))
                         .scaleEffect(min(1, e * 5))
                         .rotationEffect(.degrees(sin(e * 18) * 8))
                         .opacity(fade)
-                        .accessibilityLabel("Bug")
+                        .accessibilityLabel(secret.find?.name ?? "")
+                        .accessibilityIdentifier("Bug")
                         .position(x: flower.x + (cos(angle) * reach + e * 22) * s,
                                   y: flower.y + (sin(angle) * reach * 0.6 - e * 34) * s)
-                case .dragonfly:
-                    DragonflyView(size: 40 * s, t: t)
-                        .opacity(fade)
-                        .accessibilityElement()
-                        .accessibilityLabel("Dragonfly")
-                        .position(dragonflyPoint(secret, at: e))
+                case .dart:
+                    Group {
+                        if let emoji = secret.find?.emoji {
+                            Text(emoji).font(.system(size: 32 * s))
+                        } else {
+                            DragonflyView(size: 40 * s, t: t)
+                        }
+                    }
+                    .opacity(fade)
+                    .accessibilityElement()
+                    .accessibilityLabel(secret.find?.name ?? "")
+                    .accessibilityIdentifier("From the reeds")
+                    .position(dartPoint(secret, at: e))
                 case .shootingStar:
-                    shootingStar(since: e)
+                    shootingStar(secret.find, since: e)
                         .accessibilityElement()
-                        .accessibilityLabel("Shooting star")
+                        .accessibilityLabel(secret.find?.name ?? "")
+                        .accessibilityIdentifier("From the moon")
                 case .fish, .rain, .fireflies:
                     EmptyView()
                 }
@@ -124,7 +139,7 @@ extension PondScene {
     }
 
     /// Dragonflies dart, hover, and dart again, until they are across the pond.
-    private func dragonflyPoint(_ secret: PondSecret, at e: Double) -> CGPoint {
+    private func dartPoint(_ secret: PondSecret, at e: Double) -> CGPoint {
         let step = min(4, Int(e))
         func stop(_ i: Int) -> CGPoint {
             guard i > 0 else { return point(secret.spot) }
@@ -138,8 +153,10 @@ extension PondScene {
         return CGPoint(x: from.x + (to.x - from.x) * ease, y: from.y + (to.y - from.y) * ease + 3 * s * sin(t * 7))
     }
 
-    private func shootingStar(since e: Double) -> some View {
-        Canvas { ctx, size in
+    private func shootingStar(_ find: Find?, since e: Double) -> some View {
+        // A plain star is easier to follow across the sky.
+        let emoji = find == Find.moon[0] ? "⭐️" : find?.emoji ?? ""
+        return Canvas { ctx, size in
             let from = CGPoint(x: size.width * 0.66, y: size.height * 0.16)
             let to = CGPoint(x: size.width * 0.12, y: size.height * 0.36)
             func along(_ q: Double) -> CGPoint {
@@ -158,7 +175,7 @@ extension PondScene {
                          with: .color(Color(hex: 0xFFF6C8).opacity(fade * (0.3 + 0.7 * q))))
             }
             if e < 1.1 {
-                ctx.draw(Text("⭐️").font(.system(size: 26 * s)), at: along(head))
+                ctx.draw(Text(emoji).font(.system(size: 28 * s)), at: along(head))
             }
         }
         .allowsHitTesting(false)
@@ -183,6 +200,14 @@ extension PondScene {
                         // Emoji animals look to the left.
                         .scaleEffect(x: visit.leftToRight ? -1 : 1, y: 1)
                         .rotationEffect(.degrees(sin(e * 3) * 5))
+                        .overlay(alignment: .top) {
+                            if visit.visitor.isFamily {
+                                Text("💛")
+                                    .font(.system(size: 18 * s))
+                                    .scaleEffect(1 + 0.2 * sin(e * 6))
+                                    .offset(y: -20 * s)
+                            }
+                        }
                         .position(x: x, y: y)
                 }
             }
@@ -210,8 +235,8 @@ extension PondScene {
     }
 
     /// The latest secret of some kind that is still going, and for how long it has been.
-    func active(where matches: (PondSecret.Kind) -> Bool) -> (PondSecret, Double)? {
-        guard let secret = model.secrets.last(where: { matches($0.kind) }) else { return nil }
+    func active(_ kind: PondSecret.Kind) -> (PondSecret, Double)? {
+        guard let secret = model.secrets.last(where: { $0.kind == kind }) else { return nil }
         let e = t - secret.time
         return e >= 0 && e < secret.duration ? (secret, e) : nil
     }

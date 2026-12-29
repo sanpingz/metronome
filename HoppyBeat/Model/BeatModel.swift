@@ -18,6 +18,25 @@ struct TapFeedback: Equatable {
     enum Kind { case perfect, great, early, late }
     let kind: Kind
     let time: Double
+    /// How many Perfects in a row, counting this one.
+    var perfects = 0
+
+    var stars: Int {
+        switch kind {
+        case .perfect: Self.stars(forPerfects: perfects)
+        case .great: 1
+        case .early, .late: 0
+        }
+    }
+
+    /// Perfect after Perfect earns extra stars.
+    static func stars(forPerfects count: Int) -> Int {
+        switch count {
+        case ..<3: 1
+        case ..<8: 2
+        default: 3
+        }
+    }
 }
 
 struct Celebration: Equatable {
@@ -25,6 +44,10 @@ struct Celebration: Equatable {
     let title: String
     let time: Double
     let seed: Int
+    /// Happens all the time, so it never covers up a rarer one.
+    let isRoutine: Bool
+
+    static let duration = 2.8
 }
 
 @Observable @MainActor
@@ -39,6 +62,8 @@ final class BeatModel {
     private(set) var hat: Hat
     private(set) var stars: Int
     private(set) var streak = 0
+    /// Perfect claps in a row.
+    @ObservationIgnored private var perfects = 0
     private(set) var isPlaying = false
     private(set) var feedback: TapFeedback?
     private(set) var celebration: Celebration?
@@ -56,13 +81,15 @@ final class BeatModel {
     private(set) var secrets: [PondSecret] = []
     /// The latest visitor to cross the pond.
     private(set) var visit: Visit?
-    /// The ids of every sticker found so far.
+    /// The ids of every sticker earned so far.
     private(set) var stickers: Set<String>
-    /// Found since the sticker book was last open.
+    /// How often each thing has been found, by sticker id, until its sticker is earned.
+    private(set) var finds: [String: Int]
+    /// Earned since the sticker book was last open.
     private(set) var freshStickers: Set<String>
     var showsStickerBook = false
     /// Shown on the pond for a moment.
-    private(set) var newSticker: Sticker?
+    private(set) var stickerNews: StickerNews?
     /// Some visitors only come by day, and some secrets only by night.
     @ObservationIgnored var isNight = false
 
@@ -95,12 +122,19 @@ final class BeatModel {
         let savedStars = max(0, d.integer(forKey: "stars"))
         let savedHat = Hat(rawValue: d.integer(forKey: "hat")) ?? .none
         stars = savedStars
+        // Stickers used to be much easier to earn: start the book over, once.
+        if d.integer(forKey: "stickerRules") < 2 {
+            for key in ["stickers", "freshStickers", "finds", "songQueue"] { d.removeObject(forKey: key) }
+            d.set(2, forKey: "stickerRules")
+        }
         let savedSongs = (d.stringArray(forKey: "songQueue") ?? []).compactMap { title in
             SecretSong.all.first { $0.title == title }
         }
         stickers = Set(d.stringArray(forKey: "stickers") ?? [])
         freshStickers = Set(d.stringArray(forKey: "freshStickers") ?? [])
-        songQueue = savedSongs.isEmpty ? SecretSong.shuffled() : savedSongs
+        // Launch arguments spell numbers as strings.
+        finds = (d.dictionary(forKey: "finds") ?? [:]).compactMapValues { Int("\($0)") }
+        songQueue = savedSongs.isEmpty ? SecretSong.shuffled(stars: savedStars) : savedSongs
         hat = Hat.unlocked(stars: savedStars).contains(savedHat) ? savedHat : .none
 
         let (b, n, k) = (Double(bpm), beatsPerBar, kit)
@@ -194,6 +228,7 @@ final class BeatModel {
         lastScoredBeat = -1
         lastHapticBeat = -1
         streak = 0
+        perfects = 0
         clapsThisRun = 0
         songNote = nil
         stopEcho()
@@ -254,7 +289,8 @@ final class BeatModel {
             singNote(note)
             return
         }
-        let secret = PondSecret(at: target, spot: spot, isNight: isNight, time: CACurrentMediaTime())
+        let secret = PondSecret(at: target, spot: spot, isNight: isNight, stars: stars,
+                                 time: CACurrentMediaTime(), after: secrets)
         if let secret { reveal(secret) }
         if target == .sun {
             hop()
@@ -269,7 +305,8 @@ final class BeatModel {
 
     /// Tickle the sun (or the sleeping moon) three times and the pond becomes a piano:
     /// every tap plays the next note, in whatever rhythm the player likes. Each visit to the
-    /// sun brings a surprise song, and none comes back until all the others have had a turn.
+    /// sun brings a surprise song, and none comes back until all the others have had
+    /// a turn, except the ones that need another go for their sticker.
     private func sunTapped() {
         let now = CACurrentMediaTime()
         if let last = sunTapTimes.last, now - last > 3 { sunTapTimes.removeAll() }
@@ -277,9 +314,13 @@ final class BeatModel {
         guard sunTapTimes.count >= 3 else { return }
         sunTapTimes.removeAll()
         let next = songQueue.removeFirst()
-        if songQueue.isEmpty { songQueue = SecretSong.shuffled(after: next) }
-        defaults.set(songQueue.map(\.title), forKey: "songQueue")
+        if songQueue.isEmpty { songQueue = SecretSong.shuffled(stars: stars, after: next) }
+        saveSongQueue()
         begin(next)
+    }
+
+    private func saveSongQueue() {
+        defaults.set(songQueue.map(\.title), forKey: "songQueue")
     }
 
     private func begin(_ newSong: SecretSong) {
@@ -293,7 +334,7 @@ final class BeatModel {
     private func reveal(_ secret: PondSecret) {
         secrets.removeAll { secret.time - $0.time > $0.duration }
         // Plenty for eager fingers, without filling the pond.
-        if secrets.count >= 8 { secrets.removeFirst() }
+        if secrets.count >= 12 { secrets.removeFirst() }
         secrets.append(secret)
         hopTime = secret.time
         switch secret.kind {
@@ -303,12 +344,12 @@ final class BeatModel {
             let i = Int(secret.spot.x * Double(scale.count)).clamped(to: 0...scale.count - 1)
             engine.trigger(slot: Slot.pianoBase + scale[i], gain: 0.8)
         case .bug: engine.trigger(slot: Slot.pianoBase + 7, gain: 0.6)
-        case .dragonfly: engine.trigger(slot: Slot.pianoBase + 12, gain: 0.6)
+        case .dart: engine.trigger(slot: Slot.pianoBase + 12, gain: 0.6)
         case .fireflies: engine.trigger(slot: Slot.pianoBase + 4, gain: 0.6)
         case .rain: engine.trigger(slot: Slot.bellBeat, gain: 0.5)
         case .shootingStar: break // The moon already makes Hoppy croak.
         }
-        collect(secret.sticker)
+        if let find = secret.find { found(.named(find.name, on: .pond)) }
     }
 
     // MARK: - Echo game
@@ -403,18 +444,57 @@ final class BeatModel {
 
     // MARK: - Stickers
 
-    private func collect(_ sticker: Sticker?) {
-        guard let sticker, stickers.insert(sticker.id).inserted else { return }
-        freshStickers.insert(sticker.id)
-        saveStickers()
-        newSticker = sticker
-        // Visitors keep quiet while the beat plays, and so do their stickers.
-        if !isPlaying { engine.trigger(slot: Slot.bellBeat, gain: 0.4) }
+    /// How far along the way to a sticker, from 0 to 1.
+    func progress(to sticker: Sticker) -> Double {
+        stickers.contains(sticker.id) ? 1 : min(1, Double(finds[sticker.id] ?? 0) / Double(sticker.needed))
+    }
+
+    /// The first time through a song, it is put back near the front, to be recognized soon.
+    private func finished(_ song: SecretSong) {
+        guard let sticker = Sticker.named(song.title, on: .songs), !stickers.contains(sticker.id) else { return }
+        found(sticker)
+        guard !stickers.contains(sticker.id) else { return }
+        announce(StickerNews(kind: .onceMore, sticker: sticker))
+        songQueue.removeAll { $0.title == song.title }
+        songQueue.insert(song, at: min(songQueue.count, Int.random(in: 2...4)))
+        saveSongQueue()
+    }
+
+    /// Some stars bring something new to the pond. A new song is the next one the sun plays.
+    private func openUp() {
+        for (song, needed) in SecretSong.allWithStars where needed == stars { songQueue.insert(song, at: 0) }
+        guard let sticker = Sticker.all.first(where: { $0.stars == stars && !$0.isHidden }) else { return }
+        saveSongQueue()
+        announce(StickerNews(kind: .nowHiding, sticker: sticker))
+    }
+
+    private func announce(_ news: StickerNews) {
+        stickerNews = news
         Task { [weak self] in
             try? await Task.sleep(for: .seconds(2.5))
-            if self?.newSticker == sticker { self?.newSticker = nil }
+            if self?.stickerNews == news { self?.stickerNews = nil }
         }
-        if Sticker.all.allSatisfy({ $0.page != sticker.page || stickers.contains($0.id) }) {
+    }
+
+    /// One step closer to a sticker, or all the way there.
+    private func found(_ sticker: Sticker?) {
+        guard let sticker, !stickers.contains(sticker.id) else { return }
+        let count = (finds[sticker.id] ?? 0) + 1
+        guard count >= sticker.needed else {
+            finds[sticker.id] = count
+            saveStickers()
+            return
+        }
+        finds[sticker.id] = nil
+        stickers.insert(sticker.id)
+        freshStickers.insert(sticker.id)
+        saveStickers()
+        announce(StickerNews(kind: .earned, sticker: sticker))
+        // Visitors keep quiet while the beat plays, and so do their stickers.
+        if !isPlaying { engine.trigger(slot: Slot.bellBeat, gain: 0.4) }
+        if sticker.isHidden {
+            celebrate("💛", "\(sticker.name) is here!")
+        } else if Sticker.all.allSatisfy({ $0.page != sticker.page || $0.isHidden || stickers.contains($0.id) }) {
             celebrate("🏅", "Page full!")
         }
     }
@@ -438,6 +518,7 @@ final class BeatModel {
     private func saveStickers() {
         defaults.set(stickers.sorted(), forKey: "stickers")
         defaults.set(freshStickers.sorted(), forKey: "freshStickers")
+        defaults.set(finds, forKey: "finds")
     }
 
     private func singNote(_ note: Int) {
@@ -448,7 +529,7 @@ final class BeatModel {
         } else {
             songNote = nil
             celebrate("🌟", "Bravo!")
-            collect(.named(song.title, on: .songs))
+            finished(song)
         }
     }
 
@@ -549,32 +630,42 @@ final class BeatModel {
         } else {
             kind = delta < 0 ? .early : .late
         }
-        feedback = TapFeedback(kind: kind, time: CACurrentMediaTime())
+        perfects = kind == .perfect ? perfects + 1 : 0
+        let result = TapFeedback(kind: kind, time: CACurrentMediaTime(), perfects: perfects)
+        feedback = result
 
         switch kind {
         case .perfect, .great:
             streak += 1
-            award()
+            award(result.stars)
             maybeInviteVisitor()
         case .early, .late:
             streak = 0
         }
     }
 
-    private func award() {
-        stars += 1
-        defaults.set(stars, forKey: "stars")
-        if let newHat = Hat.allCases.first(where: { $0.starsNeeded == stars && $0 != .none }) {
-            hat = newHat
-            defaults.set(newHat.rawValue, forKey: "hat")
-            refreshActivity()
-            celebrate(newHat.emoji ?? "🎉", "New hat!")
-        } else if stars % 1_000 == 0 {
-            celebrate("🎆", "\(stars.formatted()) stars!")
-        } else if stars % 10 == 0 {
-            celebrate("⭐️", "\(stars.formatted()) stars!")
+    private func award(_ count: Int = 1) {
+        let before = stars
+        // One at a time, so that no hat, song or visitor is skipped.
+        for _ in 0..<count {
+            stars += 1
+            defaults.set(stars, forKey: "stars")
+            openUp()
+            if let newHat = Hat.allCases.first(where: { $0.starsNeeded == stars && $0 != .none }) {
+                hat = newHat
+                defaults.set(newHat.rawValue, forKey: "hat")
+                refreshActivity()
+                celebrate(newHat.emoji ?? "🎉", "New hat!")
+            } else if stars % 1_000 == 0 {
+                celebrate("🎆", "\(stars.formatted()) stars!")
+            }
+        }
+        // About every 10 claps, however many stars each one earns.
+        let step = 10 * count
+        if stars / step > before / step {
+            celebrate("⭐️", "\((stars / step * step).formatted()) stars!", isRoutine: true)
         } else if streak > 0, streak % 8 == 0 {
-            celebrate("🔥", "Super hopper!")
+            celebrate("🔥", "Super hopper!", isRoutine: true)
         }
     }
 
@@ -585,17 +676,20 @@ final class BeatModel {
         let now = CACurrentMediaTime()
         if let visit, now - visit.time < Visit.duration { return }
         guard clapsSinceVisit >= 16, Int.random(in: 0..<10) == 0 else { return }
-        welcome(Visitor.random(isNight: isNight, after: visit?.visitor))
+        welcome(Visitor.random(isNight: isNight, stars: stars, streak: streak, after: visit?.visitor))
     }
 
     func welcome(_ visitor: Visitor) {
         clapsSinceVisit = 0
         visit = Visit(visitor: visitor, time: CACurrentMediaTime())
-        collect(.named(visitor.name, on: .visitors))
+        found(.named(visitor.name, on: .visitors))
     }
 
-    private func celebrate(_ emoji: String, _ title: String) {
-        let party = Celebration(emoji: emoji, title: title, time: CACurrentMediaTime(), seed: Int.random(in: 0...99_999))
+    private func celebrate(_ emoji: String, _ title: String, isRoutine: Bool = false) {
+        let now = CACurrentMediaTime()
+        if isRoutine, let celebration, !celebration.isRoutine, now - celebration.time < Celebration.duration { return }
+        let party = Celebration(emoji: emoji, title: title, time: now, seed: Int.random(in: 0...99_999),
+                                isRoutine: isRoutine)
         celebration = party
         successHaptic.notificationOccurred(.success)
         engine.trigger(slot: Slot.bellAccent, gain: 0.7)
@@ -616,10 +710,26 @@ final class BeatModel {
         watcher = timer
     }
 
+    #if DEBUG
+    /// Claps for UI tests, one letter per beat: `-autoclap PPGL` is two Perfects, a Great and a late one.
+    @ObservationIgnored private lazy var autoclaps = Array(defaults.string(forKey: "autoclap") ?? "")
+
+    private func clapByItself(on beat: BeatClock) {
+        guard !autoclaps.isEmpty else { return }
+        let delays: [Character: Double] = ["G": 0.2, "L": 0.4]
+        let delay = (delays[autoclaps.removeFirst()] ?? 0) * beat.interval
+        clapsThisRun += 1
+        score(at: CACurrentMediaTime() - beat.since + delay)
+    }
+    #endif
+
     /// Haptics land on the beat the child hears, not when it was scheduled.
     private func watchBeat() {
         guard let c = clock(at: CACurrentMediaTime()), c.index != lastHapticBeat else { return }
         lastHapticBeat = c.index
+        #if DEBUG
+        clapByItself(on: c)
+        #endif
         if c.beatInBar == 0 {
             strongHaptic.impactOccurred(intensity: 0.9)
         } else {

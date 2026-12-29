@@ -91,7 +91,7 @@ struct StageHUD: View {
                             .font(.system(size: 16 * s))
                             .grayscale(1)
                             .opacity(0.55)
-                        Text("\(goal(next.starsNeeded))⭐️")
+                        Text("\(next.starsNeeded.asGoal)⭐️")
                             .font(.kid(12 * s, .bold))
                             .foregroundStyle(pal.softInk)
                             .fixedSize()
@@ -107,10 +107,5 @@ struct StageHUD: View {
         .buttonStyle(BouncyButtonStyle())
         .accessibilityLabel(unlocked.count > 1 ? "Change hat" : "Earn stars to unlock hats")
         .accessibilityValue(model.hat.emoji ?? "")
-    }
-
-    /// Big numbers are shortened (250K, 1M) to leave room for the star badge and its streak.
-    private func goal(_ stars: Int) -> String {
-        stars < 100_000 ? stars.formatted() : stars.formatted(.number.notation(.compactName))
     }
 }

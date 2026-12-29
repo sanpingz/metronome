@@ -194,8 +194,8 @@ struct SecretSong {
     /// Semitones above C (negative below it), within `Slot.pianoRange`.
     let notes: [Int]
 
-    /// Notes are written as on the piano: `C D E F G A Bb B`, with `c` for the C an octave up and
-    /// `G, A, B,` for the notes just below. One line per line of the lyrics; `verses` plays it all again.
+    /// Notes are written as on the piano: `C D Eb E F F# G Ab A Bb B`, with `c` for the C an octave
+    /// up and `G, Ab, A, Bb, B,` for the notes just below. One line per line of the lyrics; `verses` plays it all again.
     private init(_ emoji: String, _ title: String, verses: Int = 1, _ notes: String) {
         self.emoji = emoji
         self.title = title
@@ -203,7 +203,9 @@ struct SecretSong {
         self.notes = Array(repeating: verse, count: verses).flatMap { $0 }
     }
 
-    private static let semitones = ["G,": -5, "A,": -3, "B,": -1, "C": 0, "D": 2, "E": 4, "F": 5, "G": 7, "A": 9, "Bb": 10, "B": 11, "c": 12]
+    private static let semitones = ["G,": -5, "Ab,": -4, "A,": -3, "Bb,": -2, "B,": -1,
+                                    "C": 0, "D": 2, "Eb": 3, "E": 4, "F": 5, "F#": 6, "G": 7,
+                                    "Ab": 8, "A": 9, "Bb": 10, "B": 11, "c": 12]
 
     static let all = [
         SecretSong("🎄", "Jingle Bells", """
@@ -357,13 +359,113 @@ struct SecretSong {
             A F G A B c C C
             F G F E D E F E D C D E D C B, C
             """),
+        SecretSong("🎁", "Deck the Halls", """
+            G F E D C D E C D E F D E D C B, C
+            G F E D C D E C D E F D E D C B, C
+            D E F D E F G D E F# G A B c B A G
+            G F E D C D E C A A A A G F E D C
+            """),
+        SecretSong("👼", "Silent Night", """
+            D E D B, D E D B,
+            A A F# G G D
+            E E G F# E D E D B,
+            E E G F# E D E D B,
+            A A c A F# G B
+            G D B, D C A, G,
+            """),
+        SecretSong("🔔", "Joy to the World", """
+            c B A G F E D C
+            G A A B B c
+            c c B A G G F E
+            c c B A G G F E
+            E E E E E F G
+            F E D D D D E F
+            E D C c A G F E F E D C
+            """),
+        SecretSong("🤗", "More We Get Together", """
+            C G A G F E C C D G, G, E C
+            C G A G F E C C D G, G, C
+            C D G, G, E C C D G, G, E C
+            C G A G F E C C D G, G, C
+            """),
+        SecretSong("🌊", "My Bonnie", """
+            C A G F G F D C A,
+            C A G F F E F G
+            C A G F G F D C A,
+            C D G F E D E F
+            """),
+        SecretSong("🥳", "Auld Lang Syne", verses: 2, """
+            G, C C C E D C D E C C E G A
+            A G E E C D C D E C A, A, G, C
+            """),
+        SecretSong("🐤", "Alouette", verses: 2, """
+            C D E E D C D E C G,
+            C D E E D C D E C
+            """),
+        SecretSong("🧌", "The Mountain King", verses: 2, """
+            A, B, C D E C E Eb B, Eb D Bb, D
+            A, B, C D E C E A G E C E G
+            """),
+        SecretSong("🎼", "Little Night Music", verses: 2, """
+            C G, C G, C G, C E G
+            F D F D F D B, D G,
+            """),
+        SecretSong("😲", "Surprise Symphony", verses: 2, """
+            C C E E G G E F F D D B, B, G,
+            C C E E G G E c c F# F# G
+            """),
+        SecretSong("🐶", "B-I-N-G-O", """
+            C F F C C D D C
+            C F F G G A F
+            A A Bb Bb Bb G G A A A F F G G G
+            F E C D E F F
+            """),
+        SecretSong("👏", "If You're Happy", """
+            G, G, C C C C C C B, C D
+            G, G, D D D D D D C D E
+            E E F F F F A A F F E E E D C C
+            E E D D D C B, B, A, B, C
+            """),
+        SecretSong("🌅", "New World", verses: 2, """
+            E G G E D C D E G E D
+            E G G E D C D E D C C
+            """),
+        SecretSong("⛄️", "Good King Wenceslas", """
+            C C C D C C G, A, G, A, B, C C
+            C C C D C C G, A, G, A, B, C C
+            G F E D E D C A, G, A, B, C C
+            G, G, A, B, C C D G F E D C F C
+            """),
+        SecretSong("🌹", "Für Elise", """
+            c B c B c G Bb Ab F
+            Ab, C F G C E G Ab
+            C c B c B c G Bb Ab F
+            Ab, C F G C Ab G F
+            """),
     ]
 
-    /// Every song once, in a random order that doesn't begin with the one just played.
-    static func shuffled(after last: SecretSong? = nil) -> [SecretSong] {
-        var songs = all.shuffled()
+    /// The first songs are there from the start. After them, each of these brings one more.
+    private static let starsForMore = [
+        100, 250, 400, 600, 800, 1_000, 1_250, 1_500, 2_000, 2_500, 3_000, 4_000,
+        5_000, 6_000, 7_500, 10_000, 12_500, 15_000, 17_500, 20_000, 25_000, 30_000, 40_000, 50_000,
+    ]
+
+    /// Every song, with the stars it takes for the sun to know it.
+    static let allWithStars: [(song: SecretSong, stars: Int)] = zip(all, Array(repeating: 0, count: all.count - starsForMore.count) + starsForMore)
+        .map { (song: $0, stars: $1) }
+
+    /// Every song the sun knows by now, in a random order that doesn't begin with the one just played.
+    static func shuffled(stars: Int, after last: SecretSong? = nil) -> [SecretSong] {
+        var songs = allWithStars.filter { $0.stars <= stars }.map(\.song).shuffled()
         if songs[0].title == last?.title { songs.swapAt(0, songs.count - 1) }
         return songs
+    }
+}
+
+extension Int {
+    /// Big goals are shortened (250K, 1M) to leave room for everything around them.
+    var asGoal: String {
+        self < 100_000 ? formatted() : formatted(.number.notation(.compactName))
     }
 }
 

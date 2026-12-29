@@ -180,9 +180,10 @@ struct PlayRow: View {
     @Environment(\.uiScale) private var s
 
     var body: some View {
-        HStack(spacing: 22 * s) {
+        // Clap is tapped the most, often in a hurry: keep it big, and well away from Stop.
+        HStack(spacing: 36 * s) {
             PressButton(action: model.tapTempo) {
-                RoundEmojiLabel(emoji: "🥁", caption: "Tap speed", tint: Color(hex: 0xFFB347), size: 66 * s,
+                RoundEmojiLabel(emoji: "🥁", caption: "Tap speed", tint: Color(hex: 0xFFB347), size: 80 * s,
                                 pulse: model.tapTempoTime)
             }
             .accessibilityLabel("Tap to set the speed")
@@ -190,7 +191,7 @@ struct PlayRow: View {
             PlayButton(size: 100 * s)
 
             PressButton(action: model.clap) {
-                RoundEmojiLabel(emoji: "👏", caption: "Clap!", tint: Color(hex: 0xB28DFF), size: 66 * s,
+                RoundEmojiLabel(emoji: "👏", caption: "Clap!", tint: Color(hex: 0xB28DFF), size: 80 * s,
                                 pulse: model.clapTime)
             }
             .accessibilityLabel("Clap along")
@@ -271,7 +272,8 @@ struct PressButton<Label: View>: View {
         label()
             .scaleEffect(pressed ? 0.88 : 1)
             .animation(.spring(response: 0.2, dampingFraction: 0.5), value: pressed)
-            .contentShape(Rectangle())
+            // Near misses count, too.
+            .contentShape(Rectangle().inset(by: -8))
             .gesture(
                 DragGesture(minimumDistance: 0).updating($pressed) { _, state, _ in
                     if !state { action() }

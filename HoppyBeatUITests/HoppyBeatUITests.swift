@@ -168,7 +168,7 @@ final class HoppyBeatUITests: XCTestCase {
     /// Poking around the stopped pond by day. While the beat plays, a tap is only ever a clap.
     func testDaySecrets() {
         let (app, spot) = launchPond(.light)
-        for (secret, x, y) in [("Fish", 0.6, 0.62), ("Bug", 0.096, 0.745), ("Dragonfly", 0.06, 0.4)] {
+        for (secret, x, y) in [("Fish", 0.6, 0.62), ("Bug", 0.096, 0.745), ("From the reeds", 0.06, 0.4)] {
             spot(x, y).tap()
             XCTAssertTrue(thing(secret, in: app).exists, "No \(secret)")
             attach("secret-\(secret)")
@@ -209,13 +209,14 @@ final class HoppyBeatUITests: XCTestCase {
         XCTAssertTrue(thing("Dancing fireflies", in: app).exists)
         attach("secret-fireflies")
         spot(0.74, 0.25).tap()
-        XCTAssertTrue(thing("Shooting star", in: app).exists)
+        XCTAssertTrue(thing("From the moon", in: app).exists)
         attach("secret-shooting-star")
     }
 
     func testVisitors() {
-        for name in ["Duck", "Butterfly", "Golden frog"] {
+        for name in ["Duck", "Dragon", "Golden frog"] {
             let (app, _) = launchPond(.light, ["-autoplay", "YES", "-visitor", name])
+            app.buttons["Clap along"].tap()
             let visitor = thing(name, in: app)
             XCTAssertTrue(visitor.waitForExistence(timeout: 5), "\(name) did not come")
             sleep(2)
@@ -224,26 +225,82 @@ final class HoppyBeatUITests: XCTestCase {
         }
     }
 
-    /// Finding something earns a sticker, once, and a song's sticker plays the song again.
+    /// The last of the finds it takes earns the sticker, and the book shows the way there.
     func testStickerBook() {
-        let (app, spot) = launchPond(.light, ["-stickers", "()", "-freshStickers", "()"])
-        spot(0.06, 0.4).tap()
-        XCTAssertTrue(thing("New sticker: Dragonfly", in: app).exists, "No sticker for the dragonfly")
-        attach("sticker-new")
-        XCTAssertTrue(thing("New sticker: Dragonfly", in: app).waitForNonExistence(timeout: 5))
-        spot(0.06, 0.4).tap()
-        XCTAssertFalse(thing("New sticker: Dragonfly", in: app).exists, "The same sticker twice")
-
+        // One dragonfly, mosquito or fairy short.
+        let finds = "{\"pond.Dragonfly\"=4;\"pond.Mosquito\"=2;\"pond.Crab\"=2;}"
+        let (app, spot) = launchPond(.light, ["-stickers", "()", "-freshStickers", "()", "-finds", finds])
         let book = app.buttons["Sticker book"]
         book.tap()
-        XCTAssertTrue(app.buttons["Dragonfly"].waitForExistence(timeout: 3))
-        XCTAssertTrue(app.staticTexts["1 found"].exists)
-        XCTAssertEqual(app.descendants(matching: .any).matching(identifier: "Mystery sticker").count, 9)
-        attach("sticker-first")
+        let mysteries = app.descendants(matching: .any).matching(identifier: "Mystery sticker")
+        XCTAssertTrue(mysteries.firstMatch.waitForExistence(timeout: 3))
+        XCTAssertTrue(app.staticTexts["0 found"].exists)
+        XCTAssertEqual(mysteries.count, 9)
+        // The two closest, and the next thing to collect stars for.
+        let hints = Set((0..<3).map { mysteries.element(boundBy: $0).value as? String })
+        XCTAssertEqual(hints, ["80% ?", "67% ?", "0% 250⭐️"])
+        attach("sticker-progress")
+        app.buttons["Close"].tap()
+
+        XCTAssertTrue(book.waitForExistence(timeout: 3))
+        sleep(1)
+        spot(0.06, 0.4).tap()
+        let news = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'New sticker'")).firstMatch
+        XCTAssertTrue(news.waitForExistence(timeout: 2), "No sticker")
+        attach("sticker-new")
+        book.tap()
+        XCTAssertTrue(app.staticTexts["1 found"].waitForExistence(timeout: 3))
         app.buttons["Close"].tap()
         XCTAssertTrue(book.waitForExistence(timeout: 3))
         app.buttons["Play"].tap()
         XCTAssertTrue(book.waitForNonExistence(timeout: 3), "The book is in the way of clapping")
+
+        // The sticker is still there next time, but not if it was earned under the old, easy rules.
+        for (rules, found) in [([], "1 found"), (["-stickerRules", "1"], "0 found")] {
+            let (app, _) = launchPond(.light, rules)
+            app.buttons["Sticker book"].tap()
+            XCTAssertTrue(app.staticTexts[found].waitForExistence(timeout: 3), "Expected \(found) with \(rules)")
+        }
+    }
+
+    /// The 400th star brings a new song, which the sun plays next. The echo game is the way to earn
+    /// it here, and three even claps don't always come out even on a busy Mac.
+    func testStarsBringNewSongs() {
+        for attempt in 1...4 {
+            let (app, spot) = launchPond(.light, ["-stars", "398", "-songQueue", Self.queue(["Jingle Bells"])])
+            app.buttons["Sticker book"].tap()
+            XCTAssertTrue(app.buttons["Close"].waitForExistence(timeout: 3))
+            attach("stars-goals")
+            app.buttons["Close"].tap()
+            sleep(1)
+            app.buttons["Echo game"].tap()
+            XCTAssertTrue(thing("Your turn! 👏", in: app).waitForExistence(timeout: 8))
+            for _ in 0..<3 { spot(0.5, 0.6).tap() }
+            guard waitUntil(2, { app.descendants(matching: .any)["401 stars"].firstMatch.exists }) else {
+                XCTAssertLessThan(attempt, 4, "Never clapped evenly enough")
+                continue
+            }
+            XCTAssertTrue(thing("Something new! 👀", in: app).exists || thing("A new song! ☀️", in: app).exists)
+            attach("stars-new")
+            app.buttons["Stop echo game"].tap()
+            sleep(1)
+            for _ in 0..<3 { spot(0.74, 0.25).tap() }
+            XCTAssertTrue(app.staticTexts["Pop Goes the Weasel"].waitForExistence(timeout: 2))
+            return
+        }
+    }
+
+    /// A song has to be played to the end twice.
+    func testSongEarnsSticker() {
+        for (finds, news) in [("{}", "Once more! 🎵 Two Tigers"), ("{\"songs.Two Tigers\"=1;}", "New sticker! Two Tigers")] {
+            let (app, spot) = launchPond(.light, ["-stickers", "()", "-freshStickers", "()", "-finds", finds,
+                                                  "-songQueue", Self.queue(["Two Tigers"])])
+            for _ in 0..<3 { spot(0.74, 0.25).tap() }
+            XCTAssertTrue(app.staticTexts["Two Tigers"].waitForExistence(timeout: 2))
+            for _ in 0..<32 { spot(0.5, 0.6).tap() }
+            XCTAssertTrue(thing(news, in: app).waitForExistence(timeout: 2), "Expected \(news)")
+            attach("sticker-song-\(news.prefix(4))")
+        }
     }
 
     func testSongStickerPlaysAgain() {
@@ -275,12 +332,18 @@ final class HoppyBeatUITests: XCTestCase {
     /// on how evenly the simulator taps, so either verdict will do.
     func testEchoGame() {
         let (app, spot) = launchPond(.light)
-        app.buttons["Echo game"].tap()
-        let listen = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Listen'")).firstMatch
-        XCTAssertTrue(listen.waitForExistence(timeout: 3))
-        XCTAssertFalse(app.buttons["Sticker book"].exists)
-        spot(0.6, 0.62).tap()
+        // Tap before Hoppy has finished, which takes him 2.5 seconds. A busy Mac may need another go.
+        for _ in 0..<5 {
+            app.buttons["Echo game"].tap()
+            let start = Date()
+            spot(0.6, 0.62).tap()
+            if Date().timeIntervalSince(start) < 1.5 { break }
+            app.buttons["Stop echo game"].tap()
+            XCTAssertTrue(app.buttons["Echo game"].waitForExistence(timeout: 3))
+        }
         XCTAssertFalse(thing("Fish", in: app).exists, "Secrets should wait until the game is over")
+        XCTAssertFalse(app.buttons["Sticker book"].exists)
+        let listen = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Listen'")).firstMatch
         attach("echo-listen")
 
         let turn = thing("Your turn! 👏", in: app)
@@ -303,6 +366,50 @@ final class HoppyBeatUITests: XCTestCase {
         app.buttons["Echo game"].tap()
         app.buttons["Play"].tap()
         XCTAssertTrue(app.buttons["Stop echo game"].waitForNonExistence(timeout: 3))
+    }
+
+    /// Mom and Dad are the best secret: nothing in the book hints at them until they come.
+    func testFamilyIsASecret() {
+        let others = ["Duck", "Turtle", "Swan", "Beaver", "Sailboat", "Otter", "Penguin", "Flamingo", "Crocodile", "Hippo",
+                      "Speedboat", "Whale", "Butterfly", "Bird", "Balloon", "Kite", "Parrot", "Eagle", "Helicopter", "Owl",
+                      "Bat", "Flying saucer", "Friendly ghost", "Unicorn", "Dragon", "Genie", "Golden frog"]
+        let stickers = Self.queue(others.map { "visitors.\($0)" })
+        let (app, _) = launchPond(.light, ["-stickers", stickers, "-finds", "{}", "-freshStickers", "()",
+                                           "-autoplay", "YES", "-visitor", "Mom"])
+        app.buttons["Clap along"].tap()
+        XCTAssertTrue(app.staticTexts["Mom is here!"].waitForExistence(timeout: 3))
+        attach("family-banner")
+        XCTAssertTrue(thing("Mom", in: app).exists)
+        sleep(3)
+        attach("family-mom")
+        app.buttons["Stop"].tap()
+        app.buttons["Sticker book"].tap()
+        XCTAssertTrue(app.buttons["Close"].waitForExistence(timeout: 3))
+        // The book only makes what's on the screen, or close to it.
+        let mom = app.buttons["Mom"]
+        for _ in 0..<6 where !(mom.exists && mom.isHittable) { app.swipeUp(velocity: .slow) }
+        XCTAssertTrue(mom.isHittable, "Mom is not in the book")
+        attach("family-book")
+        // Every other visitor has been found, so nothing may follow Mom on her page, not even a mystery.
+        XCTAssertFalse(thing("Dad", in: app).exists)
+        let songs = app.staticTexts["🎵 Songs"]
+        XCTAssertTrue(songs.exists)
+        let page = mom.frame.minY..<songs.frame.minY
+        let mysteries = app.descendants(matching: .any).matching(identifier: "Mystery sticker").allElementsBoundByIndex
+        XCTAssertFalse(mysteries.contains { page.contains($0.frame.midY) }, "The book hints at Dad")
+    }
+
+    /// Perfect after Perfect earns extra stars, until a clap that isn't.
+    func testPerfectsEarnExtraStars() {
+        // 1+1, then 5 × 2, then 13 × 3 stars: 51. Great: 1. Again 1+1+2. Late: none. And 1+1.
+        let claps = String(repeating: "P", count: 20) + "GPPPLPP"
+        let (app, _) = launchPond(.light, ["-bpm", "96", "-autoplay", "YES", "-autoclap", claps])
+        let bubble = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Perfect ×'")).firstMatch
+        XCTAssertTrue(bubble.waitForExistence(timeout: 8), "No bonus")
+        attach("perfect-bonus")
+        XCTAssertTrue(thing("88 stars", in: app).waitForExistence(timeout: 20), "Wrong number of stars")
+        sleep(2)
+        XCTAssertTrue(thing("88 stars", in: app).exists)
     }
 
     private func thing(_ label: String, in app: XCUIApplication) -> XCUIElement {
@@ -434,6 +541,21 @@ final class HoppyBeatUITests: XCTestCase {
                 XCTAssertFalse(crosses, "\(control) sits on the fold: \(label)")
             }
         }
+        checkPlayRow(app, label)
+    }
+
+    /// Big enough for small fingers in a hurry, and far enough from Stop not to hit it by mistake.
+    private func checkPlayRow(_ app: XCUIApplication, _ label: String) {
+        let (drum, stop, clap) = (app.buttons["Tap to set the speed"].frame, app.buttons["Stop"].frame, app.buttons["Clap along"].frame)
+        let (left, right) = (stop.midX - drum.midX, clap.midX - stop.midX)
+        // The frame includes 8 points on every side for near misses.
+        let size = clap.width - 16
+        // Stop pulses on the beat, so go by its size at rest: 1.25 times the others.
+        let gap = right - size / 2 - size * 1.25 / 2
+        XCTAssertGreaterThanOrEqual(size, 56, "Too small: \(label)")
+        XCTAssertEqual(left, right, accuracy: 3, "Lopsided: \(label)")
+        XCTAssertGreaterThanOrEqual(gap, 24, "Too close: \(label)")
+        XCTAssertLessThanOrEqual(gap, size, "Too far: \(label)")
     }
 
     private func waitUntil(_ timeout: TimeInterval, _ isTrue: () -> Bool) -> Bool {

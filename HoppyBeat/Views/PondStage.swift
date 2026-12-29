@@ -44,7 +44,7 @@ struct PondStage: View {
                 }
                 .animation(.spring(response: 0.35, dampingFraction: 0.6), value: model.songNote == nil)
                 .animation(.spring(response: 0.35, dampingFraction: 0.6), value: model.echo == nil)
-                .animation(.spring(response: 0.35, dampingFraction: 0.6), value: model.newSticker)
+                .animation(.spring(response: 0.35, dampingFraction: 0.6), value: model.stickerNews)
                 .padding(12 * s)
                 .padding(cameraInsets(in: geo))
             }
@@ -108,10 +108,13 @@ struct PondStage: View {
     }
 
     @ViewBuilder private var newSticker: some View {
-        if let sticker = model.newSticker {
+        if let news = model.stickerNews {
             HStack(spacing: 8 * s) {
-                StickerArt(sticker: sticker, size: 24 * s)
-                Text("New sticker!")
+                // What's new is still a mystery.
+                StickerArt(sticker: news.sticker, size: 24 * s)
+                    .brightness(news.kind == .nowHiding ? -1 : 0)
+                    .opacity(news.kind == .nowHiding ? 0.35 : 1)
+                Text(news.title)
                     .font(.kid(16 * s))
                     .foregroundStyle(Palette.day.ink)
             }
@@ -121,7 +124,7 @@ struct PondStage: View {
             .allowsHitTesting(false)
             .transition(.scale.combined(with: .opacity))
             .accessibilityElement()
-            .accessibilityLabel("New sticker: \(sticker.name)")
+            .accessibilityLabel(news.kind == .nowHiding ? news.title : "\(news.title) \(news.sticker.name)")
         }
     }
 
@@ -453,7 +456,7 @@ struct PondScene: View {
 
     private func fireflies(_ L: PondLayout, _ clock: BeatClock?) -> some View {
         // Touch the night air and they gather to dance around the finger.
-        let dance = active { $0 == .fireflies }
+        let dance = active(.fireflies)
         let gather = dance.map { smoothstep(0, 0.6, $0.1) * (1 - smoothstep(3, 4, $0.1)) } ?? 0
         let pulse = max(gather, clock.map { 0.35 + 0.65 * exp(-$0.since * 4) } ?? 0.5)
         return Canvas { ctx, size in
@@ -481,7 +484,7 @@ struct PondScene: View {
     @ViewBuilder private var feedbackBubble: some View {
         if let fb = model.feedback, t - fb.time < 1 {
             let e = t - fb.time
-            let (text, color) = Self.style(for: fb.kind)
+            let (text, color) = Self.style(for: fb)
             let pop = e < 0.12 ? e / 0.12 * 1.2 : max(1, 1.2 - (e - 0.12) * 2)
             Text(text)
                 .font(.kid(28 * s))
@@ -495,9 +498,10 @@ struct PondScene: View {
         }
     }
 
-    static func style(for kind: TapFeedback.Kind) -> (String, Color) {
-        switch kind {
-        case .perfect: ("Perfect! ⭐️", Color(hex: 0xFF9F1C))
+    private static func style(for feedback: TapFeedback) -> (String, Color) {
+        let stars = String(repeating: "⭐️", count: feedback.stars)
+        return switch feedback.kind {
+        case .perfect: (feedback.stars > 1 ? "Perfect ×\(feedback.perfects)! \(stars)" : "Perfect! \(stars)", Color(hex: 0xFF9F1C))
         case .great: ("Great! ⭐️", Color(hex: 0x34C759))
         case .early: ("A bit early 🐇", Color(hex: 0x8E7CFF))
         case .late: ("A bit late 🐢", Color(hex: 0x3BB8F0))
