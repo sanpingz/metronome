@@ -88,14 +88,20 @@ final class HoppyBeatUITests: XCTestCase {
         attach("secret-after-nap")
     }
 
-    /// Every visit to the sun brings the next song, and after the last one it starts over.
+    /// Every visit to the sun brings the next song in the queue, and then a new round begins.
     func testSecretSongsTakeTurns() {
-        let (app, spot) = launchForSongs()
-        for title in ["Jingle Bells", "Twinkle, Twinkle", "Mary's Lamb", "Two Tigers", "Hot Cross Buns", "Ode to Joy",
-                      "London Bridge", "Row Your Boat", "Old MacDonald", "Happy Birthday", "Jingle Bells"] {
+        let titles = ["Pop Goes the Weasel", "Au Clair de la Lune", "Happy Birthday"]
+        let (app, spot) = launchForSongs(titles)
+        let progress = app.descendants(matching: .any)["Song progress"]
+        for title in titles + [nil] {
             for _ in 0..<3 { spot(0.74, 0.25).tap() }
-            XCTAssertTrue(app.staticTexts[title].waitForExistence(timeout: 2), "Expected \(title)")
-            attach("title-\(title)")
+            XCTAssertTrue(progress.waitForExistence(timeout: 2), "No song after \(titles)")
+            if let title {
+                XCTAssertTrue(app.staticTexts[title].exists, "Expected \(title)")
+            } else {
+                XCTAssertFalse(app.staticTexts["Happy Birthday"].exists, "The same song twice in a row")
+            }
+            attach("title-\(title ?? "surprise")")
             // Playing the metronome puts the song away.
             app.buttons["Play"].tap()
             app.buttons["Stop"].tap()
@@ -111,17 +117,23 @@ final class HoppyBeatUITests: XCTestCase {
         hinge.angle = 0
         defer { hinge.angle = .pi }
         let (app, spot) = launchForSongs(stars: 4037)
+        XCTAssertTrue(app.buttons["Sticker book"].isHittable)
         for _ in 0..<3 { spot(0.4, 0.25).tap() }
         XCTAssertTrue(app.staticTexts["Jingle Bells"].waitForExistence(timeout: 2))
         attach("secret-closed-duo")
     }
 
-    private func launchForSongs(stars: Int = 0) -> (XCUIApplication, (CGFloat, CGFloat) -> XCUICoordinate) {
+    private func launchForSongs(_ titles: [String] = ["Jingle Bells"], stars: Int = 0) -> (XCUIApplication, (CGFloat, CGFloat) -> XCUICoordinate) {
         let app = XCUIApplication()
-        app.launchArguments = ["-beats", "4", "-stars", "\(stars)", "-hat", "0", "-nextSong", "0"]
+        app.launchArguments = ["-beats", "4", "-stars", "\(stars)", "-hat", "0", "-songQueue", Self.queue(titles)]
         XCUIDevice.shared.orientation = .portrait
         app.launch()
         return (app, pondSpots(app))
+    }
+
+    /// Songs normally come in a random order. This is how a launch argument spells an array.
+    private static func queue(_ titles: [String]) -> String {
+        "(" + titles.map { "\"\($0)\"" }.joined(separator: ",") + ")"
     }
 
     /// The returned function finds a spot on the pond, from (0, 0) to (1, 1). It's anchored to the
@@ -138,29 +150,154 @@ final class HoppyBeatUITests: XCTestCase {
         }
     }
 
-    /// Hats are earned in order, and Hoppy can wear every one that's unlocked.
-    func testChampionHats() {
+    /// Poking around the stopped pond by day. While the beat plays, a tap is only ever a clap.
+    func testDaySecrets() {
+        let (app, spot) = launchPond(.light)
+        for (secret, x, y) in [("Fish", 0.6, 0.62), ("Bug", 0.096, 0.745), ("Dragonfly", 0.06, 0.4)] {
+            spot(x, y).tap()
+            XCTAssertTrue(thing(secret, in: app).exists, "No \(secret)")
+            attach("secret-\(secret)")
+        }
+
+        // Wait for a cloud to drift clear of the badges, the sun and the edges.
+        let pond = app.otherElements["Pond. Tap on the beat to clap along."].frame
+        let clouds = app.descendants(matching: .any).matching(identifier: "Cloud")
+        var rained = false
+        let deadline = Date(timeIntervalSinceNow: 60)
+        while !rained, Date() < deadline {
+            for cloud in clouds.allElementsBoundByIndex {
+                let x = (cloud.frame.midX - pond.minX) / pond.width
+                let y = (cloud.frame.midY - pond.minY) / pond.height
+                guard (0.2...0.5).contains(x), y > 0.16 else { continue }
+                spot(x, y).tap()
+                rained = true
+                break
+            }
+        }
+        XCTAssertTrue(rained, "No cloud came by")
+        XCTAssertTrue(thing("Rainbow", in: app).waitForExistence(timeout: 5), "No rainbow after the rain")
+        attach("secret-rainbow")
+
+        app.buttons["Play"].tap()
+        spot(0.6, 0.62).tap()
+        XCTAssertFalse(thing("Fish", in: app).exists, "Secrets should wait until the beat stops")
+        XCTAssertFalse(app.staticTexts["Tap the pond on the beat! 👏"].exists, "The tap was not a clap")
+    }
+
+    func testNightSecrets() {
+        let (app, spot) = launchPond(.dark)
+        defer { XCUIDevice.shared.appearance = .light }
+        // Set again with the app open: a simulator that has just started can miss the first time.
+        XCUIDevice.shared.appearance = .dark
+        XCTAssertTrue(thing("Fireflies", in: app).waitForExistence(timeout: 10), "Night did not fall")
+        spot(0.4, 0.35).tap()
+        XCTAssertTrue(thing("Dancing fireflies", in: app).exists)
+        attach("secret-fireflies")
+        spot(0.74, 0.25).tap()
+        XCTAssertTrue(thing("Shooting star", in: app).exists)
+        attach("secret-shooting-star")
+    }
+
+    func testVisitors() {
+        for name in ["Duck", "Butterfly", "Golden frog"] {
+            let (app, _) = launchPond(.light, ["-autoplay", "YES", "-visitor", name])
+            let visitor = thing(name, in: app)
+            XCTAssertTrue(visitor.waitForExistence(timeout: 5), "\(name) did not come")
+            sleep(2)
+            attach("visitor-\(name)")
+            XCTAssertTrue(visitor.waitForNonExistence(timeout: 12), "\(name) did not leave")
+        }
+    }
+
+    /// Finding something earns a sticker, once, and a song's sticker plays the song again.
+    func testStickerBook() {
+        let (app, spot) = launchPond(.light, ["-stickers", "()", "-freshStickers", "()"])
+        spot(0.06, 0.4).tap()
+        XCTAssertTrue(thing("New sticker: Dragonfly", in: app).exists, "No sticker for the dragonfly")
+        attach("sticker-new")
+        XCTAssertTrue(thing("New sticker: Dragonfly", in: app).waitForNonExistence(timeout: 5))
+        spot(0.06, 0.4).tap()
+        XCTAssertFalse(thing("New sticker: Dragonfly", in: app).exists, "The same sticker twice")
+
+        let book = app.buttons["Sticker book"]
+        book.tap()
+        XCTAssertTrue(app.buttons["Dragonfly"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.staticTexts["1 found"].exists)
+        XCTAssertEqual(app.descendants(matching: .any).matching(identifier: "Mystery sticker").count, 9)
+        attach("sticker-first")
+        app.buttons["Close"].tap()
+        XCTAssertTrue(book.waitForExistence(timeout: 3))
+        app.buttons["Play"].tap()
+        XCTAssertTrue(book.waitForNonExistence(timeout: 3), "The book is in the way of clapping")
+    }
+
+    func testSongStickerPlaysAgain() {
+        let found = ["pond.Blue fish", "pond.Stripy fish", "pond.Bee", "pond.Rainbow", "pond.Dragonfly", "pond.Old boot",
+                     "visitors.Duck", "visitors.Turtle", "visitors.Golden frog",
+                     "songs.Hot Cross Buns", "songs.Au Clair de la Lune", "songs.Pop Goes the Weasel"]
+        let (app, _) = launchPond(.light, ["-stickers", Self.queue(found), "-freshStickers", Self.queue(["visitors.Duck"])])
+        app.buttons["Sticker book"].tap()
+        let song = app.buttons["Hot Cross Buns"]
+        XCTAssertTrue(song.waitForExistence(timeout: 3))
+        attach("sticker-book")
+        XCUIDevice.shared.orientation = .landscapeLeft
+        sleep(2)
+        XCTAssertTrue(app.buttons["Close"].isHittable, "Can't close the book sideways")
+        attach("sticker-sideways")
+        XCUIDevice.shared.orientation = .portrait
+        sleep(1)
+        if !song.isHittable { app.swipeUp() }
+        song.tap()
+        let progress = thing("Song progress", in: app)
+        XCTAssertTrue(progress.waitForExistence(timeout: 3), "The song did not start")
+        XCTAssertEqual(progress.value as? String, "0 of 34")
+        XCTAssertTrue(app.staticTexts["Hot Cross Buns"].exists)
+        XCTAssertFalse(app.buttons["Sticker book"].exists)
+        attach("sticker-song")
+    }
+
+    private func thing(_ label: String, in app: XCUIApplication) -> XCUIElement {
+        app.descendants(matching: .any)[label].firstMatch
+    }
+
+    private func launchPond(_ appearance: XCUIDevice.Appearance,
+                            _ extra: [String] = []) -> (XCUIApplication, (CGFloat, CGFloat) -> XCUICoordinate) {
         let app = XCUIApplication()
         XCUIDevice.shared.orientation = .portrait
-        // Wearing the crown (hat 5): the next ones up to 4,037 stars, then back to no hat.
-        app.launchArguments = ["-beats", "4", "-stars", "4037", "-hat", "5"]
+        XCUIDevice.shared.appearance = appearance
+        app.launchArguments = ["-beats", "4", "-stars", "30", "-hat", "0"] + extra
+        app.launch()
+        return (app, pondSpots(app))
+    }
+
+    /// Hats are earned in order, and Hoppy can wear every one that's unlocked.
+    func testChampionHats() {
+        checkHats(stars: 4_037, wearing: 5, then: ["🎧", "🎓", "🦋", "🌈", "🦄", ""])
+        checkHats(stars: 10_000, wearing: 10, then: ["🐲", "🦖", "🦁", ""])
+        checkHats(stars: 100_000, wearing: 13, then: ["🦚", "🐙", "🐳", "⛄️", "🌋", "🎪", "🎡", ""])
+    }
+
+    func testMillionStarHats() {
+        checkHats(stars: 999_999, wearing: 27, then: ["💎", ""])
+        checkHats(stars: 1_000_000, wearing: 20,
+                  then: ["🏰", "🤖", "🛸", "👽", "🌍", "🪐", "💫", "💎", "🏆", ""])
+    }
+
+    /// Taps through the hats, starting from the one at position `hat`.
+    private func checkHats(stars: Int, wearing hat: Int, then hats: [String]) {
+        let app = XCUIApplication()
+        XCUIDevice.shared.orientation = .portrait
+        app.launchArguments = ["-beats", "4", "-stars", "\(stars)", "-hat", "\(hat)"]
         app.launch()
         let chip = app.buttons["Change hat"]
         XCTAssertTrue(chip.waitForExistence(timeout: 10))
-        XCTAssertEqual(chip.value as? String, "👑")
-        for hat in ["🎧", "🎓", "🦋", "🌈", "🦄", ""] {
+        let badge = app.descendants(matching: .any)["\(stars.formatted()) stars"].firstMatch
+        XCTAssertTrue(badge.exists)
+        XCTAssertLessThan(badge.frame.maxX, chip.frame.minX, "The badges overlap at \(stars) stars")
+        for hat in hats {
             chip.tap()
             XCTAssertEqual(chip.value as? String ?? "", hat)
-            attach("hat-4037-\(hat)")
-        }
-        // Everything is unlocked at 10,000.
-        app.launchArguments = ["-beats", "4", "-stars", "10000", "-hat", "10"]
-        app.launch()
-        XCTAssertTrue(chip.waitForExistence(timeout: 10))
-        for hat in ["🐲", "💎", "🏆", ""] {
-            chip.tap()
-            XCTAssertEqual(chip.value as? String ?? "", hat)
-            attach("hat-10000-\(hat)")
+            attach("hat-\(stars)-\(hat)")
         }
     }
 
@@ -193,7 +330,7 @@ final class HoppyBeatUITests: XCTestCase {
     func testEveryOrientation() {
         let app = XCUIApplication()
         app.launchArguments = ["-bpm", "96", "-beats", "4", "-kit", "wood", "-stars", "4037", "-hat", "5",
-                               "-nextSong", "0", "-autoplay", "YES"]
+                               "-songQueue", Self.queue(["Jingle Bells", "Twinkle, Twinkle"]), "-autoplay", "YES"]
         app.launch()
         defer { XCUIDevice.shared.orientation = .portrait }
 
@@ -214,6 +351,7 @@ final class HoppyBeatUITests: XCTestCase {
             let chip = app.buttons["Change hat"]
             chip.tap()
             XCTAssertEqual(chip.value as? String, hat)
+            XCTAssertTrue(app.buttons["Sticker book"].isHittable, "No sticker book sideways (\(name))")
             let sun = pondSpots(app)(0.74, 0.25)
             for _ in 0..<3 { sun.tap() }
             XCTAssertTrue(app.staticTexts[song].waitForExistence(timeout: 2), "No \(song) sideways (\(name))")

@@ -8,7 +8,9 @@ A metronome for young kids (about 6), for iPhone, iPhone Duo and iPad. Hoppy the
 - **Speeds named after animals.** 🐌 Snail · 🐢 Turtle · 🐰 Bunny · 🐎 Pony · 🐆 Cheetah · 🚀 Rocket. The −/+ buttons change the speed by 1; hold them to keep going (30–200 BPM).
 - **Six sounds, all generated in code** (no audio files): woodblock, drum, bell, *Song* (a do-mi-sol-do tune, or a scale climb for longer bars), *Ribbit* (a synthesized frog croak), and *Count*, which says "one, two, three…" in the device's language.
 - **Clap-along game.** Tap the pond or 👏 on the beat to earn ⭐️. Hits are judged by timing ("Perfect!", "Great!", "A bit early 🐇", "A bit late 🐢"), with streaks 🔥 and confetti.
-- **Hats to unlock.** Stars unlock 🎀 🌼 🧢 🎩 👑 for Hoppy, and champions can earn 🎧 🎓 🦋 🌈 🦄 🐲 💎 🏆 (that last one takes 10,000 stars). Tap the hat chip to switch.
+- **Hats to unlock.** Stars unlock 🎀 🌼 🧢 🎩 👑 for Hoppy, and champions can earn 🎧 🎓 🦋 🌈 🦄 🐲 and many more, all the way to 1,000,000 stars. Tap the hat chip to switch.
+- **A pond to explore.** Poke around while the beat is stopped: more things are hiding than you'd think, and some only come out at night. Keep clapping on the beat and somebody may drop by.
+- **Sticker book 📖.** Everything found in the pond earns a sticker. Tap a song's sticker to play it again.
 - **Tap speed 🥁.** Tap the drum a few times and the metronome matches your speed.
 - **Day/night.** Light mode is a sunny pond. Dark mode is a night pond with a sleeping moon and fireflies that pulse on the beat.
 - **Keeps playing with the screen off.** Lock the phone or switch apps and the beat carries on (the `audio` background mode). The screen stays awake while it plays, unless you lock it yourself.

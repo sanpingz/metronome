@@ -102,7 +102,11 @@ struct SpeedAnimal: Identifiable, Equatable {
 enum Hat: Int, CaseIterable {
     // The chosen hat is saved by position, so only add new ones at the end.
     case none, bow, daisy, cap, topHat, crown
-    case headphones, graduate, butterfly, rainbow, unicorn, dragon, diamond, trophy
+    case headphones, graduate, butterfly, rainbow, unicorn, dragon
+    case dinosaur, lion, peacock, octopus, whale
+    case snowman, volcano, circus, ferrisWheel, castle
+    case robot, ufo, alien, earth, planet, shootingStar
+    case diamond, trophy
 
     var emoji: String? {
         switch self {
@@ -118,6 +122,22 @@ enum Hat: Int, CaseIterable {
         case .rainbow: "🌈"
         case .unicorn: "🦄"
         case .dragon: "🐲"
+        case .dinosaur: "🦖"
+        case .lion: "🦁"
+        case .peacock: "🦚"
+        case .octopus: "🐙"
+        case .whale: "🐳"
+        case .snowman: "⛄️"
+        case .volcano: "🌋"
+        case .circus: "🎪"
+        case .ferrisWheel: "🎡"
+        case .castle: "🏰"
+        case .robot: "🤖"
+        case .ufo: "🛸"
+        case .alien: "👽"
+        case .earth: "🌍"
+        case .planet: "🪐"
+        case .shootingStar: "💫"
         case .diamond: "💎"
         case .trophy: "🏆"
         }
@@ -137,8 +157,24 @@ enum Hat: Int, CaseIterable {
         case .rainbow: 1_000
         case .unicorn: 2_500
         case .dragon: 5_000
-        case .diamond: 7_500
-        case .trophy: 10_000
+        case .dinosaur: 7_500
+        case .lion: 10_000
+        case .peacock: 15_000
+        case .octopus: 20_000
+        case .whale: 30_000
+        case .snowman: 40_000
+        case .volcano: 50_000
+        case .circus: 75_000
+        case .ferrisWheel: 100_000
+        case .castle: 150_000
+        case .robot: 200_000
+        case .ufo: 250_000
+        case .alien: 300_000
+        case .earth: 400_000
+        case .planet: 500_000
+        case .shootingStar: 600_000
+        case .diamond: 750_000
+        case .trophy: 1_000_000
         }
     }
 
@@ -159,7 +195,7 @@ struct SecretSong {
     let notes: [Int]
 
     /// Notes are written as on the piano: `C D E F G A Bb B`, with `c` for the C an octave up and
-    /// `G,` for the G below. One line per line of the lyrics; `verses` plays it all again.
+    /// `G, A, B,` for the notes just below. One line per line of the lyrics; `verses` plays it all again.
     private init(_ emoji: String, _ title: String, verses: Int = 1, _ notes: String) {
         self.emoji = emoji
         self.title = title
@@ -167,7 +203,7 @@ struct SecretSong {
         self.notes = Array(repeating: verse, count: verses).flatMap { $0 }
     }
 
-    private static let semitones = ["G,": -5, "C": 0, "D": 2, "E": 4, "F": 5, "G": 7, "A": 9, "Bb": 10, "B": 11, "c": 12]
+    private static let semitones = ["G,": -5, "A,": -3, "B,": -1, "C": 0, "D": 2, "E": 4, "F": 5, "G": 7, "A": 9, "Bb": 10, "B": 11, "c": 12]
 
     static let all = [
         SecretSong("🎄", "Jingle Bells", """
@@ -220,7 +256,115 @@ struct SecretSong {
             C C D C F E C C D C G F
             C C c A F E D Bb Bb A F G F
             """),
+        SecretSong("🕷️", "Itsy Bitsy Spider", """
+            C F F F G A A A G F G A F
+            A A Bb c c Bb A Bb c A
+            F F G A A G F G A F
+            C C F F F G A A A G F G A F
+            """),
+        SecretSong("🚌", "Wheels on the Bus", verses: 2, """
+            C F F F F A c A F
+            G E C c A F
+            C F F F F A c A F
+            G C C F
+            """),
+        SecretSong("🥁", "This Old Man", verses: 2, """
+            G E G G E G
+            A G F E D E F
+            E F G C C C C C D E F G
+            G D D F E D C
+            """),
+        SecretSong("💃", "Skip to My Lou", verses: 2, """
+            E C E E E G
+            D B, D D D F
+            E C E E E G
+            D E F E D C C
+            """),
+        SecretSong("🎺", "When the Saints", verses: 2, """
+            C E F G C E F G
+            C E F G E C E D
+            E E D C C E G G G F
+            E F G E C D C
+            """),
+        SecretSong("🪶", "Yankee Doodle", verses: 2, """
+            C C D E C E D
+            C C D E C B,
+            C C D E F E D C
+            B, G, A, B, C C
+            """),
+        SecretSong("🌙", "Lullaby", """
+            E E G E E G
+            E G c B A A G
+            D E F D D E F
+            D F B A G B c
+            C C c A F G E C F G A G
+            C C c A F G E C F E D C
+            """),
+        SecretSong("🌽", "Farmer in the Dell", verses: 2, """
+            G, C C C C C
+            D E E E E E
+            G G A G E C
+            D E E D D C
+            """),
+        SecretSong("🎈", "Pop Goes the Weasel", verses: 2, """
+            C C D D E G E C
+            G, C C D D E C
+            G, C C D D E G E C
+            A D F E C
+            """),
+        SecretSong("🐭", "Three Blind Mice", """
+            E D C E D C
+            G F F E G F F E
+            G c c B A B c G G
+            G c c c B A B c G G
+            G c c c B A B c G G G
+            F E D C
+            """),
+        SecretSong("🎅", "Merry Christmas", """
+            C F F G F E D D
+            D G G A G F E C
+            C A A Bb A G F D
+            C C D G E F
+            C F F F E E F E D C
+            G A G F c C
+            C C D G E F
+            """),
+        SecretSong("🕯️", "Au Clair de la Lune", """
+            C C C D E D C E D D C
+            C C C D E D C E D D C
+            D D D D A, A, D C B, A, G,
+            C C C D E D C E D D C
+            """),
+        SecretSong("🛶", "Lightly Row", """
+            G E E F D D C D E F G G G
+            G E E F D D C E G G C
+            D D D D D E F E E E E E F G
+            G E E F D D C E G G C
+            """),
+        SecretSong("🎉", "Can-Can", """
+            C D F E D G G
+            G A E F D D
+            D F E D C c B A G F E D
+            C D F E D G G
+            G A E F D D
+            D F E D C G D E C
+            """),
+        SecretSong("🩰", "Minuet", """
+            G C D E F G C C
+            A F G A B c C C
+            F G F E D E F E D C B, C D E C D
+            G C D E F G C C
+            A F G A B c C C
+            F G F E D E F E D C D E D C B, C
+            """),
     ]
+
+    /// Every song once, in a random order that doesn't begin with the one just played.
+    static func shuffled(after last: SecretSong? = nil) -> [SecretSong] {
+        var songs = all.shuffled()
+        if songs[0].title == last?.title { songs.swapAt(0, songs.count - 1) }
+        return songs
+    }
 }
 
 extension Comparable {

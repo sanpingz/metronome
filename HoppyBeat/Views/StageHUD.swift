@@ -10,8 +10,28 @@ struct StageHUD: View {
         HStack(alignment: .top) {
             // Without `fixedSize`, each gets a third of the row and squeezes its emoji away.
             starBadge.fixedSize()
+                .overlay(alignment: .topLeading) {
+                    bookButton.fixedSize().offset(y: 44 * s)
+                }
             Spacer()
             hatButton.fixedSize()
+        }
+    }
+
+    /// Out of the way while the pond is for tapping: during the beat, and during a secret song.
+    @ViewBuilder private var bookButton: some View {
+        if !model.isPlaying, model.songNote == nil {
+            Button { model.showsStickerBook = true } label: {
+                Text("📖")
+                    .font(.system(size: 22 * s))
+                    .frame(width: 42 * s, height: 42 * s)
+                    .background(Circle().fill(pal.card.opacity(0.88)))
+                    .overlay(alignment: .topTrailing) {
+                        if !model.freshStickers.isEmpty { NewDot(size: 13 * s) }
+                    }
+            }
+            .buttonStyle(BouncyButtonStyle())
+            .accessibilityLabel("Sticker book")
         }
     }
 
@@ -64,7 +84,7 @@ struct StageHUD: View {
                             .font(.system(size: 16 * s))
                             .grayscale(1)
                             .opacity(0.55)
-                        Text("\(next.starsNeeded)⭐️")
+                        Text("\(goal(next.starsNeeded))⭐️")
                             .font(.kid(12 * s, .bold))
                             .foregroundStyle(pal.softInk)
                             .fixedSize()
@@ -80,5 +100,10 @@ struct StageHUD: View {
         .buttonStyle(BouncyButtonStyle())
         .accessibilityLabel(unlocked.count > 1 ? "Change hat" : "Earn stars to unlock hats")
         .accessibilityValue(model.hat.emoji ?? "")
+    }
+
+    /// Big numbers are shortened (250K, 1M) to leave room for the star badge and its streak.
+    private func goal(_ stars: Int) -> String {
+        stars < 100_000 ? stars.formatted() : stars.formatted(.number.notation(.compactName))
     }
 }

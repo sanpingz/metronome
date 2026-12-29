@@ -20,23 +20,26 @@ struct PondStage: View {
             .gesture(
                 DragGesture(minimumDistance: 0).updating($touching) { touch, state, _ in
                     if !state {
-                        let sun = PondLayout.sun(in: geo.size)
-                        let distance = hypot(touch.startLocation.x - sun.center.x, touch.startLocation.y - sun.center.y)
-                        // Reaches past the rays, for small fingers.
-                        model.stageTapped(onSun: distance < sun.radius * 2)
+                        let p = touch.startLocation
+                        let layout = PondLayout(size: geo.size, beats: model.beatsPerBar)
+                        let target = layout.target(at: p, time: CACurrentMediaTime(), scale: s, isNight: pal.isNight)
+                        model.stageTapped(on: target, at: UnitPoint(x: p.x / geo.size.width, y: p.y / geo.size.height))
                     }
                     state = true
                 })
         }
         .clipShape(shape)
+        .onChange(of: pal.isNight, initial: true) { _, isNight in model.isNight = isNight }
         .overlay(alignment: .top) {
             GeometryReader { geo in
                 VStack(spacing: 8 * s) {
                     StageHUD()
                     songLabel
                     hint
+                    newSticker
                 }
                 .animation(.spring(response: 0.35, dampingFraction: 0.6), value: model.songNote == nil)
+                .animation(.spring(response: 0.35, dampingFraction: 0.6), value: model.newSticker)
                 .padding(12 * s)
                 .padding(cameraInsets(in: geo))
             }
@@ -99,6 +102,24 @@ struct PondStage: View {
             .accessibilityValue("\(played) of \(total)")
     }
 
+    @ViewBuilder private var newSticker: some View {
+        if let sticker = model.newSticker {
+            HStack(spacing: 8 * s) {
+                StickerArt(sticker: sticker, size: 24 * s)
+                Text("New sticker!")
+                    .font(.kid(16 * s))
+                    .foregroundStyle(Palette.day.ink)
+            }
+            .padding(.horizontal, 14 * s)
+            .padding(.vertical, 6 * s)
+            .background(Capsule().fill(.white).shadow(color: .black.opacity(0.2), radius: 4 * s, y: 3 * s))
+            .allowsHitTesting(false)
+            .transition(.scale.combined(with: .opacity))
+            .accessibilityElement()
+            .accessibilityLabel("New sticker: \(sticker.name)")
+        }
+    }
+
     @ViewBuilder private var hint: some View {
         if (model.isPlaying && model.clapsThisRun == 0) || model.songNote == 0 {
             Text(model.isPlaying ? "Tap the pond on the beat! 👏" : "Tap the pond to play! 🎹")
@@ -148,6 +169,43 @@ struct PondLayout {
         return (CGPoint(x: size.width * x, y: size.height * 0.25), min(size.width, size.height) * 0.075)
     }
 
+    /// Clouds drift by with the clock, each at its own speed.
+    static func cloud(_ i: Int, in size: CGSize, at t: Double, scale s: CGFloat) -> (center: CGPoint, width: CGFloat) {
+        let width = size.width * (0.16 + 0.05 * CGFloat(i))
+        let speed = (6 + Double(i) * 4) * Double(s)
+        let span = Double(size.width + width * 2)
+        let x = (hash01(i, 9) * span + t * speed).truncatingRemainder(dividingBy: span) - Double(width)
+        return (CGPoint(x: x, y: size.height * (0.1 + 0.08 * CGFloat(i))), width)
+    }
+
+    /// The flower on the first pad.
+    var flower: (center: CGPoint, size: CGFloat) {
+        let pad = padCenter(0)
+        return (CGPoint(x: pad.x - padSize * 0.4, y: pad.y - padSize * 0.02), padSize * 0.3)
+    }
+
+    /// What's under a finger. Everything reaches a little past its edges, for small fingers.
+    func target(at p: CGPoint, time: Double, scale s: CGFloat, isNight: Bool) -> PondTarget {
+        func isNear(_ q: CGPoint, _ reach: CGFloat) -> Bool { hypot(p.x - q.x, p.y - q.y) < reach }
+        let sun = Self.sun(in: size)
+        if isNear(sun.center, sun.radius * 2) { return .sun }
+        if isNear(flower.center, max(flower.size * 0.7, 18 * s)) { return .flower }
+        let hoppy = seat(0)
+        if isNear(CGPoint(x: hoppy.x, y: hoppy.y - frogSize * 0.45), frogSize * 0.55) { return .hoppy }
+        if !isNight {
+            // The last cloud is drawn in front.
+            for i in (0..<3).reversed() {
+                let cloud = Self.cloud(i, in: size, at: time, scale: s)
+                if abs(p.x - cloud.center.x) < cloud.width * 0.6, abs(p.y - cloud.center.y) < cloud.width * 0.4 {
+                    return .cloud(i)
+                }
+            }
+        }
+        if p.y > waterTop { return .water }
+        if p.y > waterTop - size.height * 0.27, p.x < size.width * 0.13 || p.x > size.width * 0.91 { return .reeds }
+        return isNight ? .nightAir : .nothing
+    }
+
     func padCenter(_ i: Int) -> CGPoint {
         let row = i / columns
         var column = i % columns
@@ -187,10 +245,13 @@ struct PondScene: View {
         ZStack(alignment: .topLeading) {
             sky(layout, clock)
             land(layout)
+            visitor(layout)
+            fish(layout)
             pads(layout, clock)
             countBubble(layout, clock)
             frog(layout, pose)
             if pal.isNight { fireflies(layout, clock) }
+            flyingSecrets(layout)
             sleepyZs(layout, pose)
             songNote(layout)
             feedbackBubble
@@ -201,7 +262,7 @@ struct PondScene: View {
     // MARK: Scenery
 
     @ViewBuilder private func sky(_ L: PondLayout, _ clock: BeatClock?) -> some View {
-        let w = size.width, h = size.height
+        let w = size.width
         let sun = PondLayout.sun(in: size)
         let downbeat = clock.map { $0.beatInBar == 0 ? exp(-$0.since * 5) : 0 } ?? 0
 
@@ -222,13 +283,14 @@ struct PondScene: View {
                 .scaleEffect(1 + 0.06 * downbeat)
                 .position(sun.center)
         } else {
+            rainbow(L)
+            rain(L)
             ForEach(0..<3, id: \.self) { i in
-                let cw = w * (0.16 + 0.05 * CGFloat(i))
-                let speed = (6 + Double(i) * 4) * Double(s)
-                let span = Double(w + cw * 2)
-                let x = (hash01(i, 9) * span + t * speed).truncatingRemainder(dividingBy: span) - Double(cw)
-                CloudView(width: cw)
-                    .position(x: x, y: h * (0.1 + 0.08 * CGFloat(i)))
+                let cloud = PondLayout.cloud(i, in: size, at: t, scale: s)
+                CloudView(width: cloud.width)
+                    .accessibilityElement()
+                    .accessibilityLabel("Cloud")
+                    .position(cloud.center)
             }
             SunView(radius: sun.radius, t: t)
                 .scaleEffect(1 + 0.08 * downbeat)
@@ -385,11 +447,19 @@ struct PondScene: View {
     }
 
     private func fireflies(_ L: PondLayout, _ clock: BeatClock?) -> some View {
-        let pulse = clock.map { 0.35 + 0.65 * exp(-$0.since * 4) } ?? 0.5
+        // Touch the night air and they gather to dance around the finger.
+        let dance = active { $0 == .fireflies }
+        let gather = dance.map { smoothstep(0, 0.6, $0.1) * (1 - smoothstep(3, 4, $0.1)) } ?? 0
+        let pulse = max(gather, clock.map { 0.35 + 0.65 * exp(-$0.since * 4) } ?? 0.5)
         return Canvas { ctx, size in
             for i in 0..<7 {
-                let x = size.width * (0.1 + 0.8 * hash01(i, 11)) + 30 * s * sin(t * 0.7 + Double(i) * 2)
-                let y = size.height * (0.22 + 0.32 * hash01(i, 12)) + 18 * s * sin(t * 1.1 + Double(i))
+                var x = size.width * (0.1 + 0.8 * hash01(i, 11)) + 30 * s * sin(t * 0.7 + Double(i) * 2)
+                var y = size.height * (0.22 + 0.32 * hash01(i, 12)) + 18 * s * sin(t * 1.1 + Double(i))
+                if let spot = dance?.0.spot {
+                    let angle = t * 3 + Double(i) * 2 * .pi / 7
+                    x += (size.width * spot.x + 46 * s * cos(angle) - x) * gather
+                    y += (size.height * spot.y + 34 * s * sin(angle) - y) * gather
+                }
                 let glow = 18 * s * pulse
                 ctx.fill(Path(ellipseIn: CGRect(x: x - glow / 2, y: y - glow / 2, width: glow, height: glow)),
                          with: .color(Color(hex: 0xFFF59D).opacity(0.25 * pulse)))
@@ -399,6 +469,8 @@ struct PondScene: View {
             }
         }
         .allowsHitTesting(false)
+        .accessibilityElement()
+        .accessibilityLabel(dance == nil ? "Fireflies" : "Dancing fireflies")
     }
 
     @ViewBuilder private var feedbackBubble: some View {

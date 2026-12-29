@@ -2,6 +2,7 @@ import SwiftUI
 
 struct RootView: View {
     @Environment(\.colorScheme) private var scheme
+    @Environment(BeatModel.self) private var model
 
     var body: some View {
         let pal = scheme == .dark ? Palette.night : Palette.day
@@ -15,7 +16,8 @@ struct RootView: View {
     }
 
     private var content: some View {
-        GeometryReader { geo in
+        @Bindable var model = model
+        return GeometryReader { geo in
             let size = geo.size
             let fold = Fold(in: geo)
             let wide = fold?.isVertical ?? Self.isWide(size)
@@ -49,6 +51,8 @@ struct RootView: View {
             .padding(margin)
             .frame(width: size.width, height: size.height)
             .overlay { CelebrationOverlay() }
+            // Not on the pond, which is rebuilt when the device turns: that would close the book.
+            .sheet(isPresented: $model.showsStickerBook) { StickerBook() }
             .environment(\.uiScale, s)
         }
     }
