@@ -11,28 +11,35 @@ struct StageHUD: View {
             // Without `fixedSize`, each gets a third of the row and squeezes its emoji away.
             starBadge.fixedSize()
                 .overlay(alignment: .topLeading) {
-                    bookButton.fixedSize().offset(y: 44 * s)
+                    extras.fixedSize().offset(y: 44 * s)
                 }
             Spacer()
             hatButton.fixedSize()
         }
     }
 
-    /// Out of the way while the pond is for tapping: during the beat, and during a secret song.
-    @ViewBuilder private var bookButton: some View {
-        if !model.isPlaying, model.songNote == nil {
-            Button { model.showsStickerBook = true } label: {
-                Text("📖")
-                    .font(.system(size: 22 * s))
-                    .frame(width: 42 * s, height: 42 * s)
-                    .background(Circle().fill(pal.card.opacity(0.88)))
+    /// Out of the way while the pond is for tapping: during the beat, a secret song or the echo game.
+    @ViewBuilder private var extras: some View {
+        if !model.isPlaying, model.songNote == nil, model.echo == nil {
+            HStack(spacing: 8 * s) {
+                roundButton("📖", "Sticker book") { model.showsStickerBook = true }
                     .overlay(alignment: .topTrailing) {
                         if !model.freshStickers.isEmpty { NewDot(size: 13 * s) }
                     }
+                roundButton("👂", "Echo game", action: model.startEcho)
             }
-            .buttonStyle(BouncyButtonStyle())
-            .accessibilityLabel("Sticker book")
         }
+    }
+
+    private func roundButton(_ emoji: String, _ label: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text(emoji)
+                .font(.system(size: 22 * s))
+                .frame(width: 42 * s, height: 42 * s)
+                .background(Circle().fill(pal.card.opacity(0.88)))
+        }
+        .buttonStyle(BouncyButtonStyle())
+        .accessibilityLabel(label)
     }
 
     private var starBadge: some View {

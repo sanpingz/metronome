@@ -20,6 +20,7 @@
 		6C8E98D5D9FB40280F79D93E /* CelebrationOverlay.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0ACF38483E54B87813E727F /* CelebrationOverlay.swift */; };
 		8532AEBFA9D158BC14FE8C2E /* PondStage.swift in Sources */ = {isa = PBXBuildFile; fileRef = F8CABEB3198718AC8E6255C3 /* PondStage.swift */; };
 		4DEF0AE1D6E5CB111543046D /* PondLifeViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 567CA17EBD61408485A0FB64 /* PondLifeViews.swift */; };
+		85875B240BF74DF6BE6AFC1F /* EchoStrip.swift in Sources */ = {isa = PBXBuildFile; fileRef = B0BF5FBE92D1ACE1B4FE6288 /* EchoStrip.swift */; };
 		E3C650E5866222BBF3988EBF /* StickerBook.swift in Sources */ = {isa = PBXBuildFile; fileRef = D5080894A2FB2D140AAB1AC4 /* StickerBook.swift */; };
 		8C4E53059F34B62AB6B720D4 /* HoppyBeatLiveActivity.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = A9BBCA88D5D4826F28D7AF46 /* HoppyBeatLiveActivity.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		9AC7F6D2D9CF80EF686B0E79 /* LiveActivityController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4AF4610D16E8A5161D656CB0 /* LiveActivityController.swift */; };
@@ -27,6 +28,7 @@
 		BC7A15D85CDBB40497918482 /* FrogView.swift in Sources */ = {isa = PBXBuildFile; fileRef = DF57C61DD10CF2C67B6351EC /* FrogView.swift */; };
 		BE8B921CFFDCEA1BA03C31D9 /* Catalog.swift in Sources */ = {isa = PBXBuildFile; fileRef = 46AA02D02DA2CA3EAAA2AEC7 /* Catalog.swift */; };
 		D5D3019ED2E2C1669848EFF2 /* PondLife.swift in Sources */ = {isa = PBXBuildFile; fileRef = F2D1A2850ABDD4B1E445F766 /* PondLife.swift */; };
+		BDBDCD8330DFD46C1F5C0338 /* EchoGame.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1706AF7344C3B84665A8827F /* EchoGame.swift */; };
 		4AF53E60A86AB8B23AB6A5CE /* Stickers.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7138899ADFE3243EE4C26A63 /* Stickers.swift */; };
 		C681D738953575BF02CADDA3 /* HoppyBeatApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 92EEF96560B0EDA7EDBD4C58 /* HoppyBeatApp.swift */; };
 		CE1D33C81317443024920E71 /* BeatModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 62585233FCBA9AD8EFD75CC4 /* BeatModel.swift */; };
@@ -74,6 +76,7 @@
 		36EB2119A264BBDB73C2367C /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		46AA02D02DA2CA3EAAA2AEC7 /* Catalog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Catalog.swift; sourceTree = "<group>"; };
 		F2D1A2850ABDD4B1E445F766 /* PondLife.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PondLife.swift; sourceTree = "<group>"; };
+		1706AF7344C3B84665A8827F /* EchoGame.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EchoGame.swift; sourceTree = "<group>"; };
 		7138899ADFE3243EE4C26A63 /* Stickers.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Stickers.swift; sourceTree = "<group>"; };
 		4AF4610D16E8A5161D656CB0 /* LiveActivityController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveActivityController.swift; sourceTree = "<group>"; };
 		531FC939FEED623DE0E5EF89 /* SoundSynth.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SoundSynth.swift; sourceTree = "<group>"; };
@@ -94,6 +97,7 @@
 		E3EFB6CFA88C3A61140CA6E7 /* RootView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RootView.swift; sourceTree = "<group>"; };
 		F8CABEB3198718AC8E6255C3 /* PondStage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PondStage.swift; sourceTree = "<group>"; };
 		567CA17EBD61408485A0FB64 /* PondLifeViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PondLifeViews.swift; sourceTree = "<group>"; };
+		B0BF5FBE92D1ACE1B4FE6288 /* EchoStrip.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EchoStrip.swift; sourceTree = "<group>"; };
 		D5080894A2FB2D140AAB1AC4 /* StickerBook.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StickerBook.swift; sourceTree = "<group>"; };
 		F8E4D60B175D9E84FE916917 /* HoppyBeatLiveActivity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HoppyBeatLiveActivity.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
@@ -116,6 +120,7 @@
 				DF57C61DD10CF2C67B6351EC /* FrogView.swift */,
 				F8CABEB3198718AC8E6255C3 /* PondStage.swift */,
 				567CA17EBD61408485A0FB64 /* PondLifeViews.swift */,
+				B0BF5FBE92D1ACE1B4FE6288 /* EchoStrip.swift */,
 				D5080894A2FB2D140AAB1AC4 /* StickerBook.swift */,
 				E3EFB6CFA88C3A61140CA6E7 /* RootView.swift */,
 				70292DC6011E373E8275F28A /* StageHUD.swift */,
@@ -160,6 +165,7 @@
 				62585233FCBA9AD8EFD75CC4 /* BeatModel.swift */,
 				46AA02D02DA2CA3EAAA2AEC7 /* Catalog.swift */,
 				F2D1A2850ABDD4B1E445F766 /* PondLife.swift */,
+				1706AF7344C3B84665A8827F /* EchoGame.swift */,
 				7138899ADFE3243EE4C26A63 /* Stickers.swift */,
 				4AF4610D16E8A5161D656CB0 /* LiveActivityController.swift */,
 			);
@@ -336,6 +342,7 @@
 				CE1D33C81317443024920E71 /* BeatModel.swift in Sources */,
 				BE8B921CFFDCEA1BA03C31D9 /* Catalog.swift in Sources */,
 				D5D3019ED2E2C1669848EFF2 /* PondLife.swift in Sources */,
+				BDBDCD8330DFD46C1F5C0338 /* EchoGame.swift in Sources */,
 				4AF53E60A86AB8B23AB6A5CE /* Stickers.swift in Sources */,
 				6C8E98D5D9FB40280F79D93E /* CelebrationOverlay.swift in Sources */,
 				F56AB8607EE34D4DA6104709 /* Controls.swift in Sources */,
@@ -345,6 +352,7 @@
 				0A144C0FF400032644F1C2E2 /* MetronomeEngine.swift in Sources */,
 				8532AEBFA9D158BC14FE8C2E /* PondStage.swift in Sources */,
 				4DEF0AE1D6E5CB111543046D /* PondLifeViews.swift in Sources */,
+				85875B240BF74DF6BE6AFC1F /* EchoStrip.swift in Sources */,
 				E3C650E5866222BBF3988EBF /* StickerBook.swift in Sources */,
 				37D3D25223071016CA46429B /* RootView.swift in Sources */,
 				2751330214C8699975BBBB3E /* SoundSynth.swift in Sources */,

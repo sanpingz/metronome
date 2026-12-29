@@ -11,6 +11,7 @@ A metronome for young kids (about 6), for iPhone, iPhone Duo and iPad. Hoppy the
 - **Hats to unlock.** Stars unlock 🎀 🌼 🧢 🎩 👑 for Hoppy, and champions can earn 🎧 🎓 🦋 🌈 🦄 🐲 and many more, all the way to 1,000,000 stars. Tap the hat chip to switch.
 - **A pond to explore.** Poke around while the beat is stopped: more things are hiding than you'd think, and some only come out at night. Keep clapping on the beat and somebody may drop by.
 - **Sticker book 📖.** Everything found in the pond earns a sticker. Tap a song's sticker to play it again.
+- **Echo game 👂.** Hoppy plays a rhythm, shown as dots, and you clap it back on the pond or with 👏. It grows as you go, and gets easier when it's too hard. Only the rhythm counts, not the speed.
 - **Tap speed 🥁.** Tap the drum a few times and the metronome matches your speed.
 - **Day/night.** Light mode is a sunny pond. Dark mode is a night pond with a sleeping moon and fireflies that pulse on the beat.
 - **Keeps playing with the screen off.** Lock the phone or switch apps and the beat carries on (the `audio` background mode). The screen stays awake while it plays, unless you lock it yourself.

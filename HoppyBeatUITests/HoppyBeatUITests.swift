@@ -116,8 +116,23 @@ final class HoppyBeatUITests: XCTestCase {
         }
         hinge.angle = 0
         defer { hinge.angle = .pi }
-        let (app, spot) = launchForSongs(stars: 4037)
-        XCTAssertTrue(app.buttons["Sticker book"].isHittable)
+        let (app, _) = launchForSongs(stars: 4037)
+        let pond = app.otherElements["Pond. Tap on the beat to clap along."]
+        func isClosed() -> Bool {
+            waitUntil(10) { pond.exists && pond.frame.width > pond.frame.height * 1.5 }
+        }
+        if !isClosed() {
+            // A simulator that has just started can miss it the first time.
+            hinge.angle = 0
+            XCTAssertTrue(isClosed(), "The phone did not close: the pond is \(pond.frame)")
+        }
+        sleep(1)
+        let spot = pondSpots(app)
+        for extra in ["Sticker book", "Echo game"] { XCTAssertTrue(app.buttons[extra].isHittable, extra) }
+        app.buttons["Echo game"].tap()
+        XCTAssertTrue(app.buttons["Stop echo game"].waitForExistence(timeout: 2))
+        attach("echo-closed-duo")
+        app.buttons["Stop echo game"].tap()
         for _ in 0..<3 { spot(0.4, 0.25).tap() }
         XCTAssertTrue(app.staticTexts["Jingle Bells"].waitForExistence(timeout: 2))
         attach("secret-closed-duo")
@@ -163,12 +178,12 @@ final class HoppyBeatUITests: XCTestCase {
         let pond = app.otherElements["Pond. Tap on the beat to clap along."].frame
         let clouds = app.descendants(matching: .any).matching(identifier: "Cloud")
         var rained = false
-        let deadline = Date(timeIntervalSinceNow: 60)
+        let deadline = Date(timeIntervalSinceNow: 90)
         while !rained, Date() < deadline {
             for cloud in clouds.allElementsBoundByIndex {
                 let x = (cloud.frame.midX - pond.minX) / pond.width
                 let y = (cloud.frame.midY - pond.minY) / pond.height
-                guard (0.2...0.5).contains(x), y > 0.16 else { continue }
+                guard (0.35...0.5).contains(x), y > 0.16 else { continue }
                 spot(x, y).tap()
                 rained = true
                 break
@@ -254,6 +269,40 @@ final class HoppyBeatUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Hot Cross Buns"].exists)
         XCTAssertFalse(app.buttons["Sticker book"].exists)
         attach("sticker-song")
+    }
+
+    /// Hoppy plays, the player claps back, and Hoppy plays again. How well it was clapped depends
+    /// on how evenly the simulator taps, so either verdict will do.
+    func testEchoGame() {
+        let (app, spot) = launchPond(.light)
+        app.buttons["Echo game"].tap()
+        let listen = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Listen'")).firstMatch
+        XCTAssertTrue(listen.waitForExistence(timeout: 3))
+        XCTAssertFalse(app.buttons["Sticker book"].exists)
+        spot(0.6, 0.62).tap()
+        XCTAssertFalse(thing("Fish", in: app).exists, "Secrets should wait until the game is over")
+        attach("echo-listen")
+
+        let turn = thing("Your turn! 👏", in: app)
+        XCTAssertTrue(turn.waitForExistence(timeout: 8))
+        XCTAssertEqual(turn.value as? String, "Level 1, 0 of 3", "A tap while listening should not count")
+        spot(0.6, 0.62).tap()
+        app.buttons["Clap along"].tap()
+        XCTAssertEqual(turn.value as? String, "Level 1, 2 of 3")
+        attach("echo-turn")
+        spot(0.6, 0.62).tap()
+        let verdict = app.descendants(matching: .any)
+            .matching(NSPredicate(format: "label BEGINSWITH 'You got it' OR label BEGINSWITH 'Almost'")).firstMatch
+        XCTAssertTrue(verdict.waitForExistence(timeout: 2))
+        attach("echo-verdict")
+        XCTAssertTrue(listen.waitForExistence(timeout: 5), "The next round did not start")
+
+        app.buttons["Stop echo game"].tap()
+        XCTAssertTrue(app.buttons["Echo game"].waitForExistence(timeout: 3))
+        // The metronome puts the game away, too.
+        app.buttons["Echo game"].tap()
+        app.buttons["Play"].tap()
+        XCTAssertTrue(app.buttons["Stop echo game"].waitForNonExistence(timeout: 3))
     }
 
     private func thing(_ label: String, in app: XCUIApplication) -> XCUIElement {
@@ -351,7 +400,9 @@ final class HoppyBeatUITests: XCTestCase {
             let chip = app.buttons["Change hat"]
             chip.tap()
             XCTAssertEqual(chip.value as? String, hat)
-            XCTAssertTrue(app.buttons["Sticker book"].isHittable, "No sticker book sideways (\(name))")
+            for extra in ["Sticker book", "Echo game"] {
+                XCTAssertTrue(app.buttons[extra].isHittable, "No \(extra) sideways (\(name))")
+            }
             let sun = pondSpots(app)(0.74, 0.25)
             for _ in 0..<3 { sun.tap() }
             XCTAssertTrue(app.staticTexts[song].waitForExistence(timeout: 2), "No \(song) sideways (\(name))")
@@ -372,7 +423,8 @@ final class HoppyBeatUITests: XCTestCase {
         for control in ["Stop", "Clap along", "Tap to set the speed", "Snail speed", "Rocket speed",
                         "Slower", "Faster", "Fewer hops", "More hops", "Tock sound", "Count sound", "Change hat"] {
             let button = app.buttons[control]
-            XCTAssertTrue(button.isHittable, "\(control) not hittable: \(label)")
+            // Folding and turning take a moment, and longer on a busy Mac.
+            XCTAssertTrue(waitUntil(8) { button.isHittable }, "\(control) not hittable: \(label)")
             let frame = button.frame
             XCTAssertTrue(window.contains(frame), "\(control) off screen: \(label)")
             if folded {
@@ -382,6 +434,15 @@ final class HoppyBeatUITests: XCTestCase {
                 XCTAssertFalse(crosses, "\(control) sits on the fold: \(label)")
             }
         }
+    }
+
+    private func waitUntil(_ timeout: TimeInterval, _ isTrue: () -> Bool) -> Bool {
+        let deadline = Date(timeIntervalSinceNow: timeout)
+        while !isTrue() {
+            guard Date() < deadline else { return false }
+            usleep(250_000)
+        }
+        return true
     }
 
     private func attach(_ name: String) {

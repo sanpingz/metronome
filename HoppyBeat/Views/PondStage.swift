@@ -35,10 +35,15 @@ struct PondStage: View {
                 VStack(spacing: 8 * s) {
                     StageHUD()
                     songLabel
+                    if let game = model.echo {
+                        EchoStrip(game: game)
+                            .transition(.scale.combined(with: .opacity))
+                    }
                     hint
                     newSticker
                 }
                 .animation(.spring(response: 0.35, dampingFraction: 0.6), value: model.songNote == nil)
+                .animation(.spring(response: 0.35, dampingFraction: 0.6), value: model.echo == nil)
                 .animation(.spring(response: 0.35, dampingFraction: 0.6), value: model.newSticker)
                 .padding(12 * s)
                 .padding(cameraInsets(in: geo))

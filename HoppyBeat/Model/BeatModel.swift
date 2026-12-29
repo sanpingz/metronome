@@ -50,6 +50,8 @@ final class BeatModel {
     /// The next note of the secret song, or `nil` when none is being played.
     private(set) var songNote: Int?
     private(set) var song = SecretSong.all[0]
+    /// The echo game, or `nil` when it isn't being played.
+    private(set) var echo: EchoGame?
     /// Surprises around the pond that are still going on, or only just over.
     private(set) var secrets: [PondSecret] = []
     /// The latest visitor to cross the pond.
@@ -73,6 +75,9 @@ final class BeatModel {
     /// The songs still to come this round, saved by title. Never empty.
     @ObservationIgnored private var songQueue: [SecretSong]
     @ObservationIgnored private var clapsSinceVisit = 0
+    @ObservationIgnored private var echoTaps: [Double] = []
+    /// Hoppy playing the rhythm, or waiting for the player.
+    @ObservationIgnored private var echoTask: Task<Void, Never>?
     @ObservationIgnored private var lastScoredBeat = -1
     @ObservationIgnored private var lastHapticBeat = -1
     @ObservationIgnored private var watcher: Timer?
@@ -191,6 +196,7 @@ final class BeatModel {
         streak = 0
         clapsThisRun = 0
         songNote = nil
+        stopEcho()
         secrets = []
         feedback = nil
         engine.play()
@@ -226,6 +232,7 @@ final class BeatModel {
             // Haptics don't fire in the background, so don't wake the CPU 120 times a second.
             watcher?.invalidate()
             watcher = nil
+            stopEcho()
             // With nothing playing, let iOS suspend the app instead of running a silent engine.
             if !isPlaying { engine.pause() }
         default:
@@ -237,7 +244,7 @@ final class BeatModel {
 
     /// Taps on the pond: clap along while playing, make Hoppy jump and find secrets while stopped.
     func stageTapped(on target: PondTarget, at spot: UnitPoint) {
-        if isPlaying {
+        if isPlaying || echo != nil {
             clap()
             return
         }
@@ -304,6 +311,96 @@ final class BeatModel {
         collect(secret.sticker)
     }
 
+    // MARK: - Echo game
+
+    func startEcho() {
+        guard !isPlaying else { return }
+        touch()
+        songNote = nil
+        secrets = []
+        streak = 0
+        echo = EchoGame()
+        playRhythm(after: 0.8)
+    }
+
+    func stopEcho() {
+        echoTask?.cancel()
+        echoTask = nil
+        echo = nil
+    }
+
+    /// Seconds per beat: the metronome's own speed, unless that is too slow to remember or too fast to clap.
+    private var echoBeat: Double { 60 / Double(bpm.clamped(to: 60...100)) }
+
+    private func playRhythm(after pause: Double, reminders: Int = 2) {
+        guard let rhythm = echo?.rhythm else { return }
+        let beat = echoBeat
+        runEcho { model in
+            try await Task.sleep(for: .seconds(pause))
+            model.touch()
+            let start = CACurrentMediaTime()
+            for (i, onset) in rhythm.onsets.enumerated() {
+                // Always from the start, so that small delays don't add up.
+                try await Task.sleep(for: .seconds(max(0, start + onset * beat - CACurrentMediaTime())))
+                model.engine.trigger(slot: Slot.frogBeat)
+                model.hopTime = CACurrentMediaTime()
+                model.echo?.played = i + 1
+            }
+            try await Task.sleep(for: .seconds(beat * 0.75))
+            model.echoTaps = []
+            model.echo?.played = 0
+            model.echo?.phase = .yourTurn
+            // Play it again for someone who hesitates, but not forever.
+            guard reminders > 0 else { return }
+            try await Task.sleep(for: .seconds(8))
+            model.echo?.listenAgain()
+            model.playRhythm(after: 0.3, reminders: reminders - 1)
+        }
+    }
+
+    private func echoTap() {
+        guard let game = echo, game.phase == .yourTurn else { return }
+        let now = CACurrentMediaTime()
+        echoTaps.append(now)
+        echo?.played = echoTaps.count
+        clapTime = now
+        hopTime = now
+        engine.trigger(slot: Slot.clap, gain: 0.8)
+        if echoTaps.count == game.rhythm.onsets.count {
+            finishEcho()
+        } else {
+            // Stopped halfway: that's all there is.
+            runEcho { model in
+                try await Task.sleep(for: .seconds(3.5))
+                model.finishEcho()
+            }
+        }
+    }
+
+    private func finishEcho() {
+        echo?.finish(taps: echoTaps, beat: echoBeat)
+        guard let game = echo else { return }
+        if game.phase == .right {
+            engine.trigger(slot: Slot.bellAccent, gain: 0.5)
+            for _ in game.rhythm.onsets { award() }
+        }
+        runEcho { model in
+            try await Task.sleep(for: .seconds(1.6))
+            model.echo?.moveOn()
+            model.playRhythm(after: 0.5)
+        }
+    }
+
+    /// One thing at a time: starting the next step calls off the one before.
+    private func runEcho(_ step: @escaping @MainActor (BeatModel) async throws -> Void) {
+        echoTask?.cancel()
+        echoTask = Task { [weak self] in
+            guard let self else { return }
+            // Only ever interrupted by being called off.
+            try? await step(self)
+        }
+    }
+
     // MARK: - Stickers
 
     private func collect(_ sticker: Sticker?) {
@@ -357,6 +454,10 @@ final class BeatModel {
 
     func clap() {
         touch()
+        if echo != nil {
+            echoTap()
+            return
+        }
         clapTime = CACurrentMediaTime()
         engine.trigger(slot: Slot.clap, gain: 0.8)
         guard isPlaying else {
@@ -472,7 +573,7 @@ final class BeatModel {
             celebrate("🎆", "\(stars.formatted()) stars!")
         } else if stars % 10 == 0 {
             celebrate("⭐️", "\(stars.formatted()) stars!")
-        } else if streak % 8 == 0 {
+        } else if streak > 0, streak % 8 == 0 {
             celebrate("🔥", "Super hopper!")
         }
     }
