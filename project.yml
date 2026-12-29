@@ -7,8 +7,8 @@ options:
 settings:
   base:
     SWIFT_VERSION: "5.0"
-    MARKETING_VERSION: "1.5"
-    CURRENT_PROJECT_VERSION: "6"
+    MARKETING_VERSION: "1.6"
+    CURRENT_PROJECT_VERSION: "7"
 targets:
   HoppyBeat:
     type: application
@@ -24,6 +24,7 @@ targets:
         TARGETED_DEVICE_FAMILY: "1,2"
         GENERATE_INFOPLIST_FILE: YES
         INFOPLIST_FILE: HoppyBeat/Info.plist
+        CODE_SIGN_ENTITLEMENTS: HoppyBeat/HoppyBeat.entitlements
         INFOPLIST_KEY_CFBundleDisplayName: Hoppy Beat
         INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.kids-games
         INFOPLIST_KEY_UILaunchScreen_Generation: YES

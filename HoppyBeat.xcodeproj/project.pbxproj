@@ -29,6 +29,7 @@
 		BE8B921CFFDCEA1BA03C31D9 /* Catalog.swift in Sources */ = {isa = PBXBuildFile; fileRef = 46AA02D02DA2CA3EAAA2AEC7 /* Catalog.swift */; };
 		D5D3019ED2E2C1669848EFF2 /* PondLife.swift in Sources */ = {isa = PBXBuildFile; fileRef = F2D1A2850ABDD4B1E445F766 /* PondLife.swift */; };
 		BDBDCD8330DFD46C1F5C0338 /* EchoGame.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1706AF7344C3B84665A8827F /* EchoGame.swift */; };
+		C10D5A7E0000000000000002 /* CloudSave.swift in Sources */ = {isa = PBXBuildFile; fileRef = C10D5A7E0000000000000001 /* CloudSave.swift */; };
 		4AF53E60A86AB8B23AB6A5CE /* Stickers.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7138899ADFE3243EE4C26A63 /* Stickers.swift */; };
 		C681D738953575BF02CADDA3 /* HoppyBeatApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 92EEF96560B0EDA7EDBD4C58 /* HoppyBeatApp.swift */; };
 		CE1D33C81317443024920E71 /* BeatModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 62585233FCBA9AD8EFD75CC4 /* BeatModel.swift */; };
@@ -70,6 +71,7 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		C10D5A7E0000000000000004 /* Signing.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Signing.xcconfig; sourceTree = "<group>"; };
 		0583F4AAD5304D5E91FB5AAF /* MetronomeEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MetronomeEngine.swift; sourceTree = "<group>"; };
 		2880421F251E50C3D72E67F9 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		2D45BAF217F7306D3645C9D8 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
@@ -77,6 +79,8 @@
 		46AA02D02DA2CA3EAAA2AEC7 /* Catalog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Catalog.swift; sourceTree = "<group>"; };
 		F2D1A2850ABDD4B1E445F766 /* PondLife.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PondLife.swift; sourceTree = "<group>"; };
 		1706AF7344C3B84665A8827F /* EchoGame.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EchoGame.swift; sourceTree = "<group>"; };
+		C10D5A7E0000000000000001 /* CloudSave.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CloudSave.swift; sourceTree = "<group>"; };
+		C10D5A7E0000000000000003 /* HoppyBeat.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = HoppyBeat.entitlements; sourceTree = "<group>"; };
 		7138899ADFE3243EE4C26A63 /* Stickers.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Stickers.swift; sourceTree = "<group>"; };
 		4AF4610D16E8A5161D656CB0 /* LiveActivityController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveActivityController.swift; sourceTree = "<group>"; };
 		531FC939FEED623DE0E5EF89 /* SoundSynth.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SoundSynth.swift; sourceTree = "<group>"; };
@@ -150,6 +154,7 @@
 			children = (
 				36EB2119A264BBDB73C2367C /* Assets.xcassets */,
 				92EEF96560B0EDA7EDBD4C58 /* HoppyBeatApp.swift */,
+				C10D5A7E0000000000000003 /* HoppyBeat.entitlements */,
 				2D45BAF217F7306D3645C9D8 /* Info.plist */,
 				D4A506A403529F3E5B327833 /* PrivacyInfo.xcprivacy */,
 				C591154801F0DBE3FAC524B8 /* Audio */,
@@ -166,6 +171,7 @@
 				46AA02D02DA2CA3EAAA2AEC7 /* Catalog.swift */,
 				F2D1A2850ABDD4B1E445F766 /* PondLife.swift */,
 				1706AF7344C3B84665A8827F /* EchoGame.swift */,
+				C10D5A7E0000000000000001 /* CloudSave.swift */,
 				7138899ADFE3243EE4C26A63 /* Stickers.swift */,
 				4AF4610D16E8A5161D656CB0 /* LiveActivityController.swift */,
 			);
@@ -175,6 +181,7 @@
 		A1020BFC9DEEE51483470D0F = {
 			isa = PBXGroup;
 			children = (
+				C10D5A7E0000000000000004 /* Signing.xcconfig */,
 				8AFB974EB86CB3968A181A6A /* HoppyBeat */,
 				072C6445AFF12ED2FAB86C28 /* HoppyBeatLiveActivity */,
 				5E1C282AFE8FA9F66C8A1989 /* HoppyBeatUITests */,
@@ -343,6 +350,7 @@
 				BE8B921CFFDCEA1BA03C31D9 /* Catalog.swift in Sources */,
 				D5D3019ED2E2C1669848EFF2 /* PondLife.swift in Sources */,
 				BDBDCD8330DFD46C1F5C0338 /* EchoGame.swift in Sources */,
+				C10D5A7E0000000000000002 /* CloudSave.swift in Sources */,
 				4AF53E60A86AB8B23AB6A5CE /* Stickers.swift in Sources */,
 				6C8E98D5D9FB40280F79D93E /* CelebrationOverlay.swift in Sources */,
 				F56AB8607EE34D4DA6104709 /* Controls.swift in Sources */,
@@ -380,6 +388,7 @@
 /* Begin XCBuildConfiguration section */
 		1D1C484B968A544A1229612F /* Release */ = {
 			isa = XCBuildConfiguration;
+			baseConfigurationReference = C10D5A7E0000000000000004 /* Signing.xcconfig */;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
 				CLANG_ANALYZER_NONNULL = YES;
@@ -412,7 +421,7 @@
 				CLANG_WARN_UNREACHABLE_CODE = YES;
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 6;
+				CURRENT_PROJECT_VERSION = 7;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				ENABLE_NS_ASSERTIONS = NO;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
@@ -426,7 +435,7 @@
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
-				MARKETING_VERSION = 1.5;
+				MARKETING_VERSION = 1.6;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -442,6 +451,7 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				BUNDLE_LOADER = "$(TEST_HOST)";
+				DEVELOPMENT_TEAM = "";
 				GENERATE_INFOPLIST_FILE = YES;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
@@ -459,6 +469,7 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				BUNDLE_LOADER = "$(TEST_HOST)";
+				DEVELOPMENT_TEAM = "";
 				GENERATE_INFOPLIST_FILE = YES;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
@@ -477,9 +488,9 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = HoppyBeat/HoppyBeat.entitlements;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				CODE_SIGN_STYLE = Automatic;
-				DEVELOPMENT_TEAM = "";
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = HoppyBeat/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = "Hoppy Beat";
@@ -494,7 +505,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = com.example.hoppybeat;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(APP_ID)";
 				SDKROOT = iphoneos;
 				TARGETED_DEVICE_FAMILY = "1,2";
 			};
@@ -504,7 +515,6 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				CODE_SIGN_STYLE = Automatic;
-				DEVELOPMENT_TEAM = "";
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = HoppyBeatLiveActivity/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = "Hoppy Beat";
@@ -513,7 +523,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = com.example.hoppybeat.LiveActivity;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(APP_ID).LiveActivity";
 				SDKROOT = iphoneos;
 				SKIP_INSTALL = YES;
 				TARGETED_DEVICE_FAMILY = "1,2";
@@ -522,6 +532,7 @@
 		};
 		9B6B780C2AAA05386244D630 /* Debug */ = {
 			isa = XCBuildConfiguration;
+			baseConfigurationReference = C10D5A7E0000000000000004 /* Signing.xcconfig */;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
 				CLANG_ANALYZER_NONNULL = YES;
@@ -554,7 +565,7 @@
 				CLANG_WARN_UNREACHABLE_CODE = YES;
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 6;
+				CURRENT_PROJECT_VERSION = 7;
 				DEBUG_INFORMATION_FORMAT = dwarf;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
 				ENABLE_TESTABILITY = YES;
@@ -574,7 +585,7 @@
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
-				MARKETING_VERSION = 1.5;
+				MARKETING_VERSION = 1.6;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
 				ONLY_ACTIVE_ARCH = YES;
@@ -592,9 +603,9 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = HoppyBeat/HoppyBeat.entitlements;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				CODE_SIGN_STYLE = Automatic;
-				DEVELOPMENT_TEAM = "";
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = HoppyBeat/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = "Hoppy Beat";
@@ -609,7 +620,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = com.example.hoppybeat;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(APP_ID)";
 				SDKROOT = iphoneos;
 				TARGETED_DEVICE_FAMILY = "1,2";
 			};
@@ -619,7 +630,6 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				CODE_SIGN_STYLE = Automatic;
-				DEVELOPMENT_TEAM = "";
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = HoppyBeatLiveActivity/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = "Hoppy Beat";
@@ -628,7 +638,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = com.example.hoppybeat.LiveActivity;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(APP_ID).LiveActivity";
 				SDKROOT = iphoneos;
 				SKIP_INSTALL = YES;
 				TARGETED_DEVICE_FAMILY = "1,2";

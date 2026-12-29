@@ -1,0 +1,10 @@
+// Who signs the app. This file is public, so it only has placeholders: to build for a real device,
+// put your own values in Local.xcconfig, next to this file. Git ignores that one.
+//
+//     DEVELOPMENT_TEAM = ABCDE12345
+//     APP_ID = com.yourname.hoppybeat
+
+DEVELOPMENT_TEAM =
+APP_ID = com.example.hoppybeat
+
+#include? "Local.xcconfig"

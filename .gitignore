@@ -66,3 +66,5 @@ build/
 DerivedData/
 *.xcuserstate
 .DS_Store
+# Who signs the app (see Signing.xcconfig)
+Local.xcconfig

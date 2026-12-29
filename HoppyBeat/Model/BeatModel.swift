@@ -97,6 +97,12 @@ final class BeatModel {
     @ObservationIgnored private let voice = VoiceCounter()
     @ObservationIgnored private let liveActivity = LiveActivityController()
     @ObservationIgnored private let defaults = UserDefaults.standard
+    /// `nil` in UI tests, which bring their own stars.
+    @ObservationIgnored private let cloud: CloudSave?
+    /// Tells apart the stars earned here from those earned on other devices, or before a reinstall.
+    @ObservationIgnored private let installation: String
+    /// Earned elsewhere, and included in `stars`.
+    @ObservationIgnored private var otherStars: [String: Int]
     @ObservationIgnored private var tapTimes: [Double] = []
     @ObservationIgnored private var sunTapTimes: [Double] = []
     /// The songs still to come this round, saved by title. Never empty.
@@ -135,6 +141,15 @@ final class BeatModel {
         // Launch arguments spell numbers as strings.
         finds = (d.dictionary(forKey: "finds") ?? [:]).compactMapValues { Int("\($0)") }
         songQueue = savedSongs.isEmpty ? SecretSong.shuffled(stars: savedStars) : savedSongs
+        installation = d.string(forKey: "installation") ?? UUID().uuidString
+        d.set(installation, forKey: "installation")
+        var usesCloud = true
+        #if DEBUG
+        let arguments = d.volatileDomain(forName: UserDefaults.argumentDomain)
+        usesCloud = arguments["stars"] == nil || arguments["cloud"] != nil
+        #endif
+        cloud = usesCloud ? CloudSave(installation: installation) : nil
+        otherStars = usesCloud ? Earnings.counts(d.dictionary(forKey: "otherStars")) : [:]
         hat = Hat.unlocked(stars: savedStars).contains(savedHat) ? savedHat : .none
 
         let (b, n, k) = (Double(bpm), beatsPerBar, kit)
@@ -158,12 +173,45 @@ final class BeatModel {
             return true
         }
 
+        cloud?.onChange = { [weak self] in self?.syncWithCloud() }
+        syncWithCloud()
+
         voice.renderCounts(upTo: 8) { [weak self] clips in
             guard let self else { return }
             for (i, clip) in clips.enumerated() {
                 self.engine.install(clip, at: Slot.voiceBase + i)
             }
         }
+    }
+
+    // MARK: - iCloud
+
+    private var earnings: Earnings {
+        var all = otherStars
+        all[installation] = max(0, stars - otherStars.values.reduce(0, +))
+        return Earnings(stars: all, stickers: stickers, finds: finds)
+    }
+
+    /// Quietly adds what was earned elsewhere, and shares what was earned here.
+    private func syncWithCloud() {
+        guard let cloud else { return }
+        var merged = earnings
+        cloud.load().forEach { merged.merge($0) }
+        if merged != earnings {
+            let before = stars
+            stars = merged.totalStars
+            otherStars = merged.stars.filter { $0.key != installation }
+            stickers = merged.stickers
+            finds = merged.finds
+            defaults.set(stars, forKey: "stars")
+            defaults.set(otherStars, forKey: "otherStars")
+            saveStickers()
+            if SecretSong.allWithStars.contains(where: { $0.stars > before && $0.stars <= stars }) {
+                songQueue = SecretSong.shuffled(stars: stars)
+                saveSongQueue()
+            }
+        }
+        cloud.save(merged)
     }
 
     // MARK: - Settings
@@ -249,6 +297,7 @@ final class BeatModel {
         watcher?.invalidate()
         watcher = nil
         liveActivity.end()
+        cloud?.save(earnings)
         // Stopped from the Lock Screen (or by a call / unplugged headphones) while in the
         // background: release the engine so iOS can suspend the app.
         if UIApplication.shared.applicationState == .background {
@@ -262,12 +311,14 @@ final class BeatModel {
         switch phase {
         case .active:
             engine.start()
+            cloud?.refresh()
             if isPlaying, watcher == nil { startWatcher() }
         case .background:
             // Haptics don't fire in the background, so don't wake the CPU 120 times a second.
             watcher?.invalidate()
             watcher = nil
             stopEcho()
+            cloud?.save(earnings)
             // With nothing playing, let iOS suspend the app instead of running a silent engine.
             if !isPlaying { engine.pause() }
         default:
@@ -489,6 +540,7 @@ final class BeatModel {
         stickers.insert(sticker.id)
         freshStickers.insert(sticker.id)
         saveStickers()
+        cloud?.save(earnings)
         announce(StickerNews(kind: .earned, sticker: sticker))
         // Visitors keep quiet while the beat plays, and so do their stickers.
         if !isPlaying { engine.trigger(slot: Slot.bellBeat, gain: 0.4) }

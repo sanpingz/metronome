@@ -14,6 +14,7 @@ A metronome for young kids (about 6), for iPhone, iPhone Duo and iPad. Hoppy the
 - **Echo game 👂.** Hoppy plays a rhythm, shown as dots, and you clap it back on the pond or with 👏. It grows as you go, and gets easier when it's too hard. Only the rhythm counts, not the speed.
 - **Tap speed 🥁.** Tap the drum a few times and the metronome matches your speed.
 - **Day/night.** Light mode is a sunny pond. Dark mode is a night pond with a sleeping moon and fireflies that pulse on the beat.
+- **Saved in iCloud.** Stars, hats and stickers survive deleting the app, and are shared between devices with the same Apple Account: stars add up and stickers combine. Without iCloud, everything stays on the device.
 - **Keeps playing with the screen off.** Lock the phone or switch apps and the beat carries on (the `audio` background mode). The screen stays awake while it plays, unless you lock it yourself.
 - **Lock Screen and Dynamic Island.** While the beat plays, a Live Activity shows Hoppy (with hat), the speed animal and BPM, the sound, the beats per bar and how long it has been playing, with a Stop button.
 - **Made for iPhone Duo.** On the inner screen the pond and the controls each get their own side of the fold, open or half folded. Stand it up like a little laptop: Hoppy hops on the top half and the buttons are on the bottom half.
@@ -29,9 +30,9 @@ A metronome for young kids (about 6), for iPhone, iPhone Duo and iPad. Hoppy the
 open HoppyBeat.xcodeproj
 ```
 
-Choose your iPhone and press Run. Requires iOS 18+. To build with a different developer account, select your team under Signing and change the bundle ids: the app's, and its Live Activity extension's, which must start with the app's id.
+Choose your iPhone and press Run. Requires iOS 18+. The simulator works right away. For a real iPhone, create `Local.xcconfig` next to `Signing.xcconfig` with your team and app id, as shown in that file. Git ignores it, so they stay private. Don't pick the team in Xcode's Signing tab: that writes it into the project file. iCloud needs a paid developer account.
 
-**Don't run `xcodegen generate`.** The project began from `project.yml`, but the signing team, bundle ids, minimum iOS version and some build settings have since been changed in Xcode only, and regenerating would undo them. When you change the version number, change it in both places.
+**Don't run `xcodegen generate`.** The project began from `project.yml`, but the signing settings, bundle ids, minimum iOS version and some build settings have since been changed in Xcode only, and regenerating would undo them. When you change the version number, change it in both places.
 
 UI tests (taps, clapping, tap speed, hats, songs, every orientation):
 

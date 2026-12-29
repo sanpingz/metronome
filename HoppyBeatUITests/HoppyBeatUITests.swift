@@ -368,6 +368,23 @@ final class HoppyBeatUITests: XCTestCase {
         XCTAssertTrue(app.buttons["Stop echo game"].waitForNonExistence(timeout: 3))
     }
 
+    /// Stars from other devices are added, and their stickers show up in the book.
+    func testICloudBringsBackProgress() {
+        let elsewhere = "{\"earnings.IPAD\"={stars={IPAD=4000;OLD=1000;};stickers=(\"visitors.Duck\");finds={\"pond.Dragonfly\"=4;};};"
+            + "\"earnings.OLD\"={stars={OLD=1000;};stickers=(\"visitors.Turtle\");finds={};};}"
+        let (app, _) = launchPond(.light, ["-otherStars", "{}", "-stickers", "(\"visitors.Swan\")", "-freshStickers", "()",
+                                           "-finds", "{}", "-cloud", elsewhere])
+        XCTAssertTrue(thing("5,030 stars", in: app).waitForExistence(timeout: 5), "Wrong number of stars")
+        app.buttons["Sticker book"].tap()
+        XCTAssertTrue(app.staticTexts["3 found"].waitForExistence(timeout: 3))
+        attach("icloud-book")
+        let begun = app.descendants(matching: .any).matching(identifier: "Mystery sticker").element(boundBy: 0)
+        XCTAssertEqual(begun.value as? String, "80% ?")
+        // The hats that come with the stars.
+        app.buttons["Close"].tap()
+        XCTAssertTrue(app.buttons["Change hat"].waitForExistence(timeout: 3))
+    }
+
     /// Mom and Dad are the best secret: nothing in the book hints at them until they come.
     func testFamilyIsASecret() {
         let others = ["Duck", "Turtle", "Swan", "Beaver", "Sailboat", "Otter", "Penguin", "Flamingo", "Crocodile", "Hippo",
